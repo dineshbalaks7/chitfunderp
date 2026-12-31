@@ -216,3 +216,14 @@ def test_glued_tokens_spoken_section_tanglish_and_fuzzy_recovery():
     assert entries[1].confidence == "fuzzy"
     assert entries[2].confidence == "fuzzy"
     assert s.summary().total_amount == 2100
+
+
+def test_unknown_spoken_name_suggests_closest_matches():
+    s = _make_session()
+    _feed(s, "muthukumar 200", utt_idx=0, is_final=True)
+    unknowns = s.list_unknowns()
+    assert len(unknowns) == 1
+    suggested_ids = [c.store_id for c in unknowns[0].candidates]
+    # Both Muthu Stores (2) and Kumar Stores (5) must be suggested as closest matches
+    assert 2 in suggested_ids
+    assert 5 in suggested_ids

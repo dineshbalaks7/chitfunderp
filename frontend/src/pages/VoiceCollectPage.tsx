@@ -468,6 +468,9 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
       <UnknownReview
         unknowns={unknowns}
         stores={stores}
+        storeSections={Object.fromEntries(
+          Object.entries(storeMetaMap).map(([id, meta]) => [Number(id), meta.section]),
+        )}
         onResolve={async (unknownId, storeId, amount, learnAlias) => {
           const unk = unknowns.find((u) => u.id === unknownId);
           const st = stores.find((s) => s.id === storeId);

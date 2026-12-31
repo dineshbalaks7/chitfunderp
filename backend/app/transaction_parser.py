@@ -438,16 +438,32 @@ class IncrementalTransactionParser:
                             break
                         spoken_name = " ".join(raw_tokens[name_start:j])
                         raw_span = " ".join(raw_tokens[name_start:amt_end])
+                        closest = self.registry.suggest_closest(spoken_name, limit=5)
+                        cand_list = [
+                            UnknownCandidate(
+                                store_id=c.id,
+                                store_name=c.name,
+                                section=c.section,
+                                store_code=c.store_code,
+                            )
+                            for c in closest
+                        ]
                         unknowns.append(
                             UnknownEntry(
                                 id=self._next_id("unk"),
                                 spoken_name=spoken_name,
                                 amount=parsed_amt.value if parsed_amt.value > 0 else None,
+                                section=None,
                                 raw_text=raw_span,
-                                reason="Unknown store name",
+                                reason=(
+                                    "Not an exact match — pick closest customer below"
+                                    if cand_list
+                                    else "Unknown customer name"
+                                ),
                                 utterance_idx=utt_idx,
                                 token_start=name_start,
                                 token_end=amt_end,
+                                candidates=cand_list,
                             )
                         )
                         i = amt_end

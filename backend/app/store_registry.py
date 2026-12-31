@@ -6,6 +6,7 @@ import json
 import re
 import unicodedata
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Optional
 
@@ -244,3 +245,38 @@ class StoreRegistry:
         norm = normalize_text(phrase)
         matches = self._alias_map.get(norm)
         return bool(matches and len(matches) > 1)
+
+    def suggest_closest(self, spoken_phrase: str, limit: int = 5) -> list[StoreInfo]:
+        """Rank closest matching customers for an unknown spoken phrase (e.g. 'muthukumar' -> Muthu, Kumar)."""
+        query = normalize_text(spoken_phrase)
+        if not query:
+            return []
+        q_compact = query.replace(" ", "")
+
+        scored: list[tuple[float, StoreInfo]] = []
+        for store in self._stores_by_id.values():
+            best = 0.0
+            for raw in (store.name, *store.aliases):
+                alias = normalize_text(raw)
+                if not alias:
+                    continue
+                a_compact = alias.replace(" ", "")
+
+                # Substring containment (e.g. "muthu" in "muthukumar" or "kumar" in "muthukumar")
+                if len(a_compact) >= 3 and a_compact in q_compact:
+                    score = 0.72 + 0.25 * (len(a_compact) / max(len(q_compact), 1))
+                elif len(q_compact) >= 3 and q_compact in a_compact:
+                    score = 0.68 + 0.25 * (len(q_compact) / max(len(a_compact), 1))
+                else:
+                    ratio_full = SequenceMatcher(None, query, alias).ratio()
+                    ratio_comp = SequenceMatcher(None, q_compact, a_compact).ratio()
+                    score = max(ratio_full, ratio_comp)
+
+                if score > best:
+                    best = score
+
+            if best >= 0.42:
+                scored.append((best, store))
+
+        scored.sort(key=lambda item: (-item[0], item[1].name.casefold()))
+        return [st for _, st in scored[:limit]]
