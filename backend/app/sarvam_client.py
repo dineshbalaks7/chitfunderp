@@ -134,6 +134,7 @@ class SarvamStreamingClient:
         keyterms: list[str],
         on_transcript: TranscriptCallback,
         on_status: StatusCallback,
+        utterance_offset: int = 0,
     ) -> None:
         self._settings = settings
         self._audio_handler = audio_handler
@@ -145,6 +146,7 @@ class SarvamStreamingClient:
         self._recv_task: Optional[asyncio.Task[None]] = None
         self._closed = False
         self._connected = False
+        self._utterance_offset = utterance_offset
         self._utterance_counter = 0
         self._request_id: Optional[str] = None
         self._send_lock = asyncio.Lock()
@@ -233,11 +235,12 @@ class SarvamStreamingClient:
                 elif event_type == "error":
                     await self._on_status("error", f"Sarvam error: {info}")
                 elif tx_event is not None:
+                    raw_idx = tx_event.utterance_idx
+                    # Offset utterance_idx so resumed Sarvam streams never collide with finalized utterances
+                    tx_event.utterance_idx = raw_idx + self._utterance_offset
                     await self._on_transcript(tx_event)
                     if tx_event.is_final:
-                        self._utterance_counter = max(
-                            self._utterance_counter, tx_event.utterance_idx + 1
-                        )
+                        self._utterance_counter = max(self._utterance_counter, raw_idx + 1)
         except asyncio.CancelledError:
             raise
         except websockets.ConnectionClosed as exc:

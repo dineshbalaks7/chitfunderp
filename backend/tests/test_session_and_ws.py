@@ -96,3 +96,43 @@ def test_websocket_connection_interruption_preserves_entries():
     assert clear_res.status_code == 200
     assert clear_res.json()["summary"]["total_amount"] == 0
     assert clear_res.json()["summary"]["transaction_count"] == 0
+
+
+def test_sarvam_utterance_offset_prevents_drop_on_resume():
+    """When recording is paused and restarted, Sarvam resets utterance_idx to 0.
+    With utterance_offset, resumed utterances MUST continue cleanly without being dropped.
+    """
+    import asyncio
+    from app.audio_handler import AudioHandler
+    from app.models import TranscriptEvent
+    from app.sarvam_client import SarvamStreamingClient
+    from app.session_manager import VoiceSession
+    from app.store_registry import StoreRegistry
+    from pathlib import Path
+
+    registry = StoreRegistry.from_json(Path(__file__).resolve().parent.parent / "data" / "stores.json")
+    session = VoiceSession(session_id="resume_test", registry=registry)
+    cfg = Settings(sarvam_api_key="test_key")
+
+    received: list[TranscriptEvent] = []
+
+    async def on_tx(ev: TranscriptEvent):
+        received.append(ev)
+        upd = session.buffer.ingest(ev)
+        res = session.parser.process_update(upd)
+        session.apply_parse_result(res)
+
+    async def on_status(_s, _m):
+        pass
+
+    # Simulate Sarvam stream 1 emitting utterance_idx=0 ("AK 500")
+    c1 = SarvamStreamingClient(cfg, AudioHandler(), [], on_tx, on_status, utterance_offset=0)
+    asyncio.run(on_tx(TranscriptEvent(utterance_idx=0 + c1._utterance_offset, text="AK 500", is_final=True, received_at_ms=10.0, source="sarvam")))
+
+    # Pause & start Sarvam stream 2 with offset=1; Sarvam emits raw utterance_idx=0 again ("Muthu 200")
+    c2 = SarvamStreamingClient(cfg, AudioHandler(), [], on_tx, on_status, utterance_offset=1)
+    asyncio.run(on_tx(TranscriptEvent(utterance_idx=0 + c2._utterance_offset, text="Muthu 200", is_final=True, received_at_ms=20.0, source="sarvam")))
+
+    entries = session.list_entries()
+    assert [(e.store_id, e.amount) for e in entries] == [(1, 500), (2, 200)]
+    assert session.summary().total_amount == 700

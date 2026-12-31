@@ -40,6 +40,7 @@ class VoiceWebSocketHandler:
         self._session: Optional[VoiceSession] = None
         self._sarvam: Optional[SarvamStreamingClient] = None
         self._recording = False
+        self._next_utterance_idx = 0
 
     async def send_json(self, payload: dict) -> None:
         try:
@@ -68,6 +69,10 @@ class VoiceWebSocketHandler:
         session = self._session
         if session is None:
             return
+
+        # Keep monotonic high-water mark so resume/reconnect always gets fresh utterance_idx values
+        if event.utterance_idx >= self._next_utterance_idx:
+            self._next_utterance_idx = event.utterance_idx + 1
 
         tx_latency_ms = session.metrics.record_transcript_event(
             is_final=event.is_final, received_at_ms=event.received_at_ms
@@ -135,7 +140,8 @@ class VoiceWebSocketHandler:
         )
 
     async def _start_recording(self) -> None:
-        if self._recording:
+        # If recording flag is stale because Sarvam dropped, allow clean reconnect
+        if self._recording and (self._sarvam is not None and self._sarvam.is_connected):
             return
         if not self._settings.has_sarvam_key:
             self._recording = True
@@ -154,6 +160,7 @@ class VoiceWebSocketHandler:
                 keyterms=combined_keyterms,
                 on_transcript=self.handle_transcript_event,
                 on_status=self._on_sarvam_status,
+                utterance_offset=self._next_utterance_idx,
             )
             try:
                 await self._sarvam.connect()
