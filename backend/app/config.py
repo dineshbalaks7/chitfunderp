@@ -23,10 +23,23 @@ def _bool_env(name: str, default: bool) -> bool:
     return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _normalize_database_url(raw: str) -> str:
+    url = raw.strip().strip('"').strip("'")
+    if url.startswith("DATABASE_URL="):
+        url = url.split("=", 1)[1].strip().strip('"').strip("'")
+    if url.startswith("postgres://"):
+        url = "postgresql+psycopg://" + url[len("postgres://") :]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
+
+
 @dataclass(frozen=True)
 class Settings:
     # Database (Neon PostgreSQL)
-    database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", "").strip())
+    database_url: str = field(
+        default_factory=lambda: _normalize_database_url(os.getenv("DATABASE_URL", ""))
+    )
     test_database_url: str = field(default_factory=lambda: os.getenv("TEST_DATABASE_URL", "").strip())
 
     # Authentication / JWT
