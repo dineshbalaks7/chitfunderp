@@ -243,9 +243,10 @@ class SarvamStreamingClient:
         except websockets.ConnectionClosed as exc:
             self._connected = False
             if not self._closed:
+                reason_part = f" — {exc.reason}" if exc.reason else ""
                 await self._on_status(
                     "disconnected",
-                    f"Sarvam connection interrupted (code {exc.code}). Entries preserved in memory.",
+                    f"Sarvam connection interrupted (code {exc.code}{reason_part}). Entries preserved in memory.",
                 )
         except Exception as exc:
             self._connected = False

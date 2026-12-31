@@ -71,70 +71,88 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
     if (!token) return;
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const sid = `erp_${Math.random().toString(36).slice(2, 10)}`;
-    const ws = new WebSocket(
-      `${proto}//${window.location.host}/ws/voice/erp?token=${encodeURIComponent(token)}&session_id=${sid}`,
-    );
-    ws.binaryType = 'arraybuffer';
-    wsRef.current = ws;
+    let cancelled = false;
+    let reconnectTimer: number | null = null;
 
-    ws.onopen = () => setConnectionState('connected');
-    ws.onclose = () => setConnectionState('disconnected');
-    ws.onmessage = (event) => {
-      if (typeof event.data !== 'string') return;
-      let msg: any;
-      try {
-        msg = JSON.parse(event.data);
-      } catch {
-        return;
-      }
+    const connect = () => {
+      if (cancelled) return;
+      const ws = new WebSocket(
+        `${proto}//${window.location.host}/ws/voice/erp?token=${encodeURIComponent(token)}&session_id=${sid}`,
+      );
+      ws.binaryType = 'arraybuffer';
+      wsRef.current = ws;
 
-      if (msg.type === 'session_state') {
-        setSarvamConfigured(Boolean(msg.sarvam_configured));
-        setStores(msg.stores ?? []);
-      } else if (msg.type === 'erp_stores_meta') {
-        const map: Record<number, ErpStoreVoiceMeta> = {};
-        for (const s of (msg.stores ?? []) as ErpStoreVoiceMeta[]) {
-          map[s.id] = s;
+      ws.onopen = () => setConnectionState('connected');
+      ws.onclose = () => {
+        wsRef.current = null;
+        if (cancelled) {
+          setConnectionState('disconnected');
+          return;
         }
-        setStoreMetaMap(map);
-      } else if (msg.type === 'transcript') {
-        setFinalTranscript(msg.full_final_text ?? '');
-        setPartialTranscript(msg.partial_text ?? '');
-        setPendingText(msg.pending_text ?? '');
-      } else if (msg.type === 'collection_update') {
-        setEntries((prev) => {
-          const removed = new Set<string>(msg.removed_entry_ids ?? []);
-          let next = prev.filter((item) => !removed.has(item.id));
-          for (const up of (msg.upserted_entries ?? []) as CollectionEntry[]) {
-            const idx = next.findIndex((item) => item.id === up.id);
-            if (idx >= 0) next = [...next.slice(0, idx), up, ...next.slice(idx + 1)];
-            else next = [...next, up];
+        setConnectionState('reconnecting');
+        reconnectTimer = window.setTimeout(connect, 1500);
+      };
+      ws.onmessage = (event) => {
+        if (typeof event.data !== 'string') return;
+        let msg: any;
+        try {
+          msg = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+
+        if (msg.type === 'session_state') {
+          setSarvamConfigured(Boolean(msg.sarvam_configured));
+          setStores(msg.stores ?? []);
+        } else if (msg.type === 'erp_stores_meta') {
+          const map: Record<number, ErpStoreVoiceMeta> = {};
+          for (const s of (msg.stores ?? []) as ErpStoreVoiceMeta[]) {
+            map[s.id] = s;
           }
-          return next;
-        });
-        setUnknowns((prev) => {
-          const removed = new Set<string>(msg.removed_unknown_ids ?? []);
-          let next = prev.filter((item) => !removed.has(item.id));
-          for (const up of (msg.upserted_unknowns ?? []) as UnknownEntry[]) {
-            const idx = next.findIndex((item) => item.id === up.id);
-            if (idx >= 0) next = [...next.slice(0, idx), up, ...next.slice(idx + 1)];
-            else next = [...next, up];
-          }
-          return next;
-        });
-      } else if (msg.type === 'sarvam_status') {
-        setSarvamStatus(msg.status ?? 'idle');
-        setSarvamMessage(msg.message ?? '');
-      } else if (msg.type === 'recording_state') {
-        setIsRecording(Boolean(msg.recording));
-      } else if (msg.type === 'error') {
-        setBanner({ kind: 'error', text: msg.message ?? 'Voice engine error' });
-      }
+          setStoreMetaMap(map);
+        } else if (msg.type === 'transcript') {
+          setFinalTranscript(msg.full_final_text ?? '');
+          setPartialTranscript(msg.partial_text ?? '');
+          setPendingText(msg.pending_text ?? '');
+        } else if (msg.type === 'collection_update') {
+          setEntries((prev) => {
+            const removed = new Set<string>(msg.removed_entry_ids ?? []);
+            let next = prev.filter((item) => !removed.has(item.id));
+            for (const up of (msg.upserted_entries ?? []) as CollectionEntry[]) {
+              const idx = next.findIndex((item) => item.id === up.id);
+              if (idx >= 0) next = [...next.slice(0, idx), up, ...next.slice(idx + 1)];
+              else next = [...next, up];
+            }
+            return next;
+          });
+          setUnknowns((prev) => {
+            const removed = new Set<string>(msg.removed_unknown_ids ?? []);
+            let next = prev.filter((item) => !removed.has(item.id));
+            for (const up of (msg.upserted_unknowns ?? []) as UnknownEntry[]) {
+              const idx = next.findIndex((item) => item.id === up.id);
+              if (idx >= 0) next = [...next.slice(0, idx), up, ...next.slice(idx + 1)];
+              else next = [...next, up];
+            }
+            return next;
+          });
+        } else if (msg.type === 'sarvam_status') {
+          setSarvamStatus(msg.status ?? 'idle');
+          setSarvamMessage(msg.message ?? '');
+        } else if (msg.type === 'recording_state') {
+          setIsRecording(Boolean(msg.recording));
+        } else if (msg.type === 'error') {
+          setBanner({ kind: 'error', text: msg.message ?? 'Voice engine error' });
+        }
+      };
     };
 
+    connect();
+
     return () => {
+      cancelled = true;
+      if (reconnectTimer !== null) clearTimeout(reconnectTimer);
       cleanupAudio();
-      ws.close();
+      wsRef.current?.close();
     };
   }, [cleanupAudio]);
 

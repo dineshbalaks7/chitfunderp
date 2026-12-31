@@ -52,7 +52,9 @@ class Settings:
     )
 
     # Sarvam AI Realtime Streaming STT
-    sarvam_api_key: str = field(default_factory=lambda: os.getenv("SARVAM_API_KEY", "").strip())
+    sarvam_api_key: str = field(
+        default_factory=lambda: os.getenv("SARVAM_API_KEY", "").strip().strip('"').strip("'")
+    )
     sarvam_ws_url: str = field(
         default_factory=lambda: os.getenv(
             "SARVAM_WS_URL", "wss://api.sarvam.ai/speech-to-text-realtime/ws"
