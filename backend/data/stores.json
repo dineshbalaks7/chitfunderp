@@ -1,0 +1,34 @@
+{
+  "stores": [
+    {
+      "id": 1,
+      "name": "AK Commission",
+      "aliases": ["AK", "A K", "A.K.", "A.K", "ஏ கே", "ஏகே"]
+    },
+    {
+      "id": 2,
+      "name": "Muthu Stores",
+      "aliases": ["Muthu", "முத்து"]
+    },
+    {
+      "id": 3,
+      "name": "Arun Traders",
+      "aliases": ["Arun", "அருண்"]
+    },
+    {
+      "id": 4,
+      "name": "Raja Stores",
+      "aliases": ["Raja", "ராஜா"]
+    },
+    {
+      "id": 5,
+      "name": "Kumar Stores",
+      "aliases": ["Kumar", "குமார்"]
+    },
+    {
+      "id": 6,
+      "name": "SK Enterprises",
+      "aliases": ["SK", "S K", "S.K.", "S.K", "எஸ் கே", "எஸ்கே"]
+    }
+  ]
+}

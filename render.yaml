@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: sivalingam-chitfund-erp
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: JWT_ALGORITHM
+        value: HS256
+      - key: JWT_ACCESS_TOKEN_MINUTES
+        value: "480"
+      - key: SARVAM_WS_URL
+        value: wss://api.sarvam.ai/speech-to-text-realtime/ws
+      - key: SARVAM_MODEL
+        value: saaras:v4
+      - key: SARVAM_LANGUAGE_CODE
+        value: auto
+      - key: SARVAM_STREAM_TYPE
+        value: balanced
+      - key: SARVAM_MODE
+        value: codemix
+      - key: SARVAM_SAMPLE_RATE
+        value: "16000"
+      - key: SARVAM_SEND_KEYTERMS
+        value: "true"
+      - key: SARVAM_ENDPOINTING
+        value: vad
+      - key: SARVAM_VAD_THRESHOLD
+        value: "0.35"
+      - key: SARVAM_SILENCE_DURATION_MS
+        value: "750"
+      - key: SARVAM_PREFIX_PADDING_MS
+        value: "400"
+      - key: SARVAM_MIN_SPEECH_DURATION_MS
+        value: "180"

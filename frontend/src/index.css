@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root.dark {
+  color-scheme: dark;
+}
+
+html,
+body {
+  min-height: 100dvh;
+  margin: 0;
+  background-color: #f4f5f7;
+  color: #0f172a;
+  overflow-x: hidden;
+}
+
+.dark body {
+  background-color: #0b0e14;
+  color: #f1f5f9;
+}
+
+/* Soft ambient liquid-light canvas */
+.ambient-canvas {
+  background:
+    radial-gradient(60rem 40rem at 12% -5%, rgba(56, 120, 255, 0.08), transparent 60%),
+    radial-gradient(50rem 36rem at 88% 10%, rgba(16, 185, 129, 0.07), transparent 58%),
+    #f4f5f7;
+}
+
+.dark .ambient-canvas {
+  background:
+    radial-gradient(60rem 40rem at 12% -5%, rgba(59, 130, 246, 0.14), transparent 60%),
+    radial-gradient(50rem 36rem at 88% 10%, rgba(16, 185, 129, 0.1), transparent 58%),
+    #0b0e14;
+}
+
+/* Refined liquid-glass surface */
+.glass-surface {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.9) inset,
+    0 10px 30px -14px rgba(15, 23, 42, 0.08),
+    0 2px 6px -2px rgba(15, 23, 42, 0.04);
+}
+
+.dark .glass-surface {
+  background: rgba(20, 25, 36, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.06) inset,
+    0 12px 32px -12px rgba(0, 0, 0, 0.5);
+}
+
+.glass-surface-subtle {
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+.dark .glass-surface-subtle {
+  background: rgba(22, 27, 39, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pressable {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, opacity 180ms ease;
+}
+.pressable:active {
+  transform: scale(0.96);
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.24);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.24);
+    opacity: 0;
+  }
+}
+
+.recording-ring {
+  animation: pulse-ring 1.9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes entry-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.entry-animate {
+  animation: entry-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recording-ring,
+  .entry-animate {
+    animation: none !important;
+  }
+  .pressable:active {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-surface,
+  .glass-surface-subtle {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: #ffffff;
+  }
+  .dark .glass-surface,
+  .dark .glass-surface-subtle {
+    background: #141924;
+  }
+}
