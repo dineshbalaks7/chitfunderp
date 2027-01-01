@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import calendar
+from datetime import date
 import uuid
+from decimal import Decimal
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -239,16 +242,19 @@ def _serialize_stores_bulk(db: Session, stores: list[Store], user: User) -> list
         elif direction == "credit":
             b["credits"] = b["credits"] + amt  # type: ignore[operator]
 
-    # Batch 2: Membership counts grouped by store_id
-    mem_rows = db.execute(
-        select(ChitMembership.store_id, func.count(ChitMembership.id))
+    # Batch 2: Active memberships (joined with ChitPlan) for count, daily amount & withdrawn status
+    mem_rows = db.scalars(
+        select(ChitMembership)
         .where(
             ChitMembership.organization_id == user.organization_id,
             ChitMembership.store_id.in_(store_ids),
+            ChitMembership.status == "active",
         )
-        .group_by(ChitMembership.store_id)
+        .order_by(ChitMembership.is_default_for_store.desc(), ChitMembership.created_at.asc())
     ).all()
-    mem_count_map = {sid: int(cnt) for sid, cnt in mem_rows}
+    mem_by_store: dict[uuid.UUID, list[ChitMembership]] = {}
+    for m in mem_rows:
+        mem_by_store.setdefault(m.store_id, []).append(m)
 
     result: list[dict] = []
     for store in stores:
@@ -261,6 +267,9 @@ def _serialize_stores_bulk(db: Session, stores: list[Store], user: User) -> list
             for a in store.assignments
             if a.is_active
         ]
+        m_list = mem_by_store.get(store.id, [])
+        total_daily = sum((to_money(m.chit_plan.installment_amount) for m in m_list), ZERO)
+        any_withdrawn = any(m.has_withdrawn for m in m_list) if m_list else None
         result.append(
             {
                 "id": str(store.id),
@@ -274,7 +283,10 @@ def _serialize_stores_bulk(db: Session, stores: list[Store], user: User) -> list
                 "is_active": store.is_active,
                 "aliases": [a.alias for a in store.aliases],
                 "assigned_agents": active_assignments,
-                "membership_count": mem_count_map.get(store.id, 0),
+                "membership_count": len(m_list),
+                "daily_amount": str(total_daily) if m_list else None,
+                "has_withdrawn": any_withdrawn,
+                "active_plan_names": [m.chit_plan.name for m in m_list],
                 "expected_amount": str(expected),
                 "collected_amount": str(collected),
                 "outstanding_balance": str(outstanding),
@@ -482,8 +494,87 @@ def get_store_detail(
         .limit(50)
     ).all()
 
+    # Calculate actual average daily payment from confirmed collections
+    confirmed_hist = [c for c in history if c.status == "confirmed"]
+    by_day: dict[date, Decimal] = {}
+    for c in confirmed_hist:
+        by_day[c.collection_date] = by_day.get(c.collection_date, ZERO) + to_money(c.amount)
+    avg_daily = (
+        to_money(sum(by_day.values(), ZERO) / Decimal(len(by_day)))
+        if by_day
+        else ZERO
+    )
+
+    # Current month bounds for monthly target progress
+    today = date.today()
+    month_start = date(today.year, today.month, 1)
+    month_end = date(today.year, today.month, calendar.monthrange(today.year, today.month)[1])
+
+    memberships = db.scalars(
+        select(ChitMembership)
+        .where(
+            ChitMembership.organization_id == current_user.organization_id,
+            ChitMembership.store_id == store.id,
+        )
+        .order_by(ChitMembership.is_default_for_store.desc(), ChitMembership.created_at.asc())
+    ).all()
+
+    mem_ids = [m.id for m in memberships]
+    month_paid_map: dict[uuid.UUID, Decimal] = {}
+    if mem_ids:
+        m_rows = db.execute(
+            select(Collection.membership_id, func.coalesce(func.sum(Collection.amount), 0))
+            .where(
+                Collection.organization_id == current_user.organization_id,
+                Collection.membership_id.in_(mem_ids),
+                Collection.status == "confirmed",
+                Collection.collection_date >= month_start,
+                Collection.collection_date <= month_end,
+            )
+            .group_by(Collection.membership_id)
+        ).all()
+        month_paid_map = {mid: to_money(amt) for mid, amt in m_rows if mid is not None}
+
+    memberships_payload = []
+    for m in memberships:
+        plan = m.chit_plan
+        plan_due = (
+            to_money(plan.prized_monthly_due or 0)
+            if m.has_withdrawn
+            else to_money(plan.non_prized_monthly_due or 0)
+        )
+        target = to_money(m.monthly_due_override) if m.monthly_due_override is not None else plan_due
+        paid_month = month_paid_map.get(m.id, ZERO)
+        rem_month = max(ZERO, target - paid_month)
+        month_status = (
+            "fulfilled" if (target > ZERO and rem_month <= ZERO) else ("partial" if paid_month > ZERO else "pending")
+        )
+        memberships_payload.append(
+            {
+                "id": str(m.id),
+                "plan_name": plan.name,
+                "chit_value": str(to_money(plan.chit_value)),
+                "daily_amount": str(to_money(plan.installment_amount)),
+                "interest_rate": str(to_money(plan.interest_rate or 0)),
+                "maturity_payout_amount": str(to_money(plan.maturity_payout_amount or 0)),
+                "early_withdrawal_total_payable": str(to_money(plan.early_withdrawal_total_payable or 0)),
+                "member_label": m.member_label,
+                "status": m.status,
+                "has_withdrawn": m.has_withdrawn,
+                "withdrawn_date": m.withdrawn_date.isoformat() if m.withdrawn_date else None,
+                "monthly_target": str(target),
+                "paid_this_month": str(paid_month),
+                "remaining_this_month": str(rem_month),
+                "month_status": month_status,
+            }
+        )
+
     return {
         "store": _serialize_store(db, store, current_user),
+        "month": f"{today.year:04d}-{today.month:02d}",
+        "avg_daily_payment": str(avg_daily),
+        "payment_days_count": len(by_day),
+        "memberships": memberships_payload,
         "collections": [
             {
                 "id": str(c.id),
