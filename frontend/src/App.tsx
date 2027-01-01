@@ -177,7 +177,7 @@ export default function App() {
     { id: 'voice', label: 'Voice Collect', icon: Mic },
     { id: 'manual', label: 'Manual Entry', icon: PlusCircle },
     { id: 'stores', label: 'Customers', icon: Store },
-    { id: 'chits', label: 'Chit Plans', icon: Layers },
+    { id: 'chits', label: 'EMI Chits', icon: Layers },
     { id: 'collections', label: 'History', icon: History },
     { id: 'reports', label: 'Reports', icon: FileBarChart2 },
     { id: 'settings', label: 'Settings', icon: Settings, adminOnly: true },

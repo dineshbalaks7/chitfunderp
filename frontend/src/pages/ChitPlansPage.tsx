@@ -143,10 +143,10 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">
-            Chit Plans & Monthly Targets
+            EMI Chit Plans & Monthly Targets
           </h2>
           <p className="text-[13px] text-slate-500 dark:text-slate-400">
-            Customers pay any daily amount (₹100 / ₹200 / etc.) toward their monthly target (non-taken vs withdrawn).
+            Fixed-term EMI chit plans — customers pay daily (₹100 / ₹200 / any amount) toward their monthly due.
           </p>
         </div>
         {isAdmin && (
