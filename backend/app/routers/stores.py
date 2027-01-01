@@ -269,6 +269,7 @@ def _serialize_stores_bulk(db: Session, stores: list[Store], user: User) -> list
         ]
         m_list = mem_by_store.get(store.id, [])
         total_daily = sum((to_money(m.chit_plan.installment_amount) for m in m_list), ZERO)
+        total_chit_val = sum((to_money(m.chit_plan.chit_value) for m in m_list), ZERO)
         any_withdrawn = any(m.has_withdrawn for m in m_list) if m_list else None
         result.append(
             {
@@ -285,6 +286,7 @@ def _serialize_stores_bulk(db: Session, stores: list[Store], user: User) -> list
                 "assigned_agents": active_assignments,
                 "membership_count": len(m_list),
                 "daily_amount": str(total_daily) if m_list else None,
+                "chit_value": str(total_chit_val) if m_list else None,
                 "has_withdrawn": any_withdrawn,
                 "active_plan_names": [m.chit_plan.name for m in m_list],
                 "expected_amount": str(expected),

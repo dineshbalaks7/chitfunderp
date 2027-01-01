@@ -293,7 +293,7 @@ export function StoresPage({ isAdmin }: { isAdmin: boolean }) {
                   <th className="px-5 py-3">Code</th>
                   <th className="px-5 py-3">Group</th>
                   <th className="px-5 py-3">Customer Name</th>
-                  <th className="px-5 py-3">Daily / Status</th>
+                  <th className="px-5 py-3">Plan / Status</th>
                   <th className="px-5 py-3">Collected</th>
                   <th className="px-5 py-3 text-right">Outstanding</th>
                   {isAdmin && <th className="px-5 py-3 text-right">Edit</th>}
@@ -325,10 +325,10 @@ export function StoresPage({ isAdmin }: { isAdmin: boolean }) {
                       </p>
                     </td>
                     <td className="px-5 py-3">
-                      {c.membership_count > 0 && c.daily_amount ? (
+                      {c.membership_count > 0 && c.chit_value ? (
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-medium text-slate-800 dark:text-slate-200 tabular-nums">
-                            {fmtINR(c.daily_amount)}/day
+                          <span className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
+                            {new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(c.chit_value))}
                           </span>
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${

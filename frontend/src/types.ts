@@ -51,6 +51,7 @@ export interface ErpStore {
   assigned_agents: Array<{ agent_id: string; agent_name: string }>;
   membership_count: number;
   daily_amount?: string | null;
+  chit_value?: string | null;
   has_withdrawn?: boolean | null;
   active_plan_names?: string[];
   expected_amount: string;
