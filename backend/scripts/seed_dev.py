@@ -175,9 +175,9 @@ def main() -> None:
                 chit_value=Decimal("50000.00"),
                 installment_amount=Decimal("500.00"),
                 collection_frequency="daily",
-                duration_count=100,
+                duration_count=20,
                 start_date=today,
-                end_date=today + timedelta(days=99),
+                end_date=today + timedelta(days=599),
             )
             db.add(plan)
             db.flush()
