@@ -43,6 +43,17 @@ class CreatePlanRequest(BaseModel):
     start_date: date
 
 
+class UpdatePlanRequest(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=2, max_length=160)
+    chit_value: Optional[Decimal] = Field(default=None, gt=0)
+    installment_amount: Optional[Decimal] = Field(default=None, gt=0)
+    non_prized_monthly_due: Optional[Decimal] = Field(default=None, ge=0)
+    prized_monthly_due: Optional[Decimal] = Field(default=None, ge=0)
+    maturity_payout_amount: Optional[Decimal] = Field(default=None, ge=0)
+    early_withdrawal_total_payable: Optional[Decimal] = Field(default=None, ge=0)
+    is_active: Optional[bool] = None
+
+
 class UpdateMembershipRequest(BaseModel):
     has_withdrawn: Optional[bool] = None
     withdrawn_date: Optional[date] = None
@@ -224,6 +235,64 @@ def create_plan(
             "duration_count": plan.duration_count,
             "start_date": plan.start_date.isoformat(),
             "end_date": plan.end_date.isoformat(),
+            "is_active": plan.is_active,
+        }
+    }
+
+
+@router.patch("/plans/{plan_id}")
+def update_plan(
+    plan_id: uuid.UUID,
+    body: UpdatePlanRequest,
+    current_user: User = Depends(require_roles("admin")),
+    db: Session = Depends(get_db),
+) -> dict:
+    plan = db.scalar(
+        select(ChitPlan).where(
+            ChitPlan.id == plan_id,
+            ChitPlan.organization_id == current_user.organization_id,
+        )
+    )
+    if plan is None:
+        raise HTTPException(status_code=404, detail="Chit plan not found.")
+
+    if body.name is not None:
+        plan.name = body.name.strip()
+    if body.chit_value is not None:
+        plan.chit_value = to_money(body.chit_value)
+    if body.installment_amount is not None:
+        plan.installment_amount = to_money(body.installment_amount)
+    if body.non_prized_monthly_due is not None:
+        plan.non_prized_monthly_due = to_money(body.non_prized_monthly_due)
+    if body.prized_monthly_due is not None:
+        plan.prized_monthly_due = to_money(body.prized_monthly_due)
+    if body.maturity_payout_amount is not None:
+        plan.maturity_payout_amount = to_money(body.maturity_payout_amount)
+    if body.early_withdrawal_total_payable is not None:
+        plan.early_withdrawal_total_payable = to_money(body.early_withdrawal_total_payable)
+    if body.is_active is not None:
+        plan.is_active = body.is_active
+
+    record_audit(
+        db,
+        organization_id=current_user.organization_id,
+        actor_user_id=current_user.id,
+        action="chit_plan.updated",
+        entity_type="chit_plan",
+        entity_id=str(plan.id),
+        details={"name": plan.name},
+    )
+    db.commit()
+    return {
+        "plan": {
+            "id": str(plan.id),
+            "name": plan.name,
+            "chit_value": str(to_money(plan.chit_value)),
+            "installment_amount": str(to_money(plan.installment_amount)),
+            "non_prized_monthly_due": str(to_money(plan.non_prized_monthly_due or 0)),
+            "prized_monthly_due": str(to_money(plan.prized_monthly_due or 0)),
+            "maturity_payout_amount": str(to_money(plan.maturity_payout_amount or 0)),
+            "early_withdrawal_total_payable": str(to_money(plan.early_withdrawal_total_payable or 0)),
             "is_active": plan.is_active,
         }
     }

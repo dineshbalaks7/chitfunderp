@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Plus, X } from 'lucide-react';
+import { CheckCircle2, Pencil, Plus, X } from 'lucide-react';
 import { apiFetch } from '../api';
 import type { ChitMembership, ChitPlan, ErpStore } from '../types';
 
@@ -15,6 +15,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
+  const [editingPlan, setEditingPlan] = useState<ChitPlan | null>(null);
   const [enrollPlan, setEnrollPlan] = useState<ChitPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,6 +79,41 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
       });
       setShowCreate(false);
       setName('');
+      load();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const openEditPlan = (p: ChitPlan) => {
+    setEditingPlan(p);
+    setName(p.name);
+    setChitValue(p.chit_value);
+    setInstallment(p.installment_amount);
+    setNonPrizedMonthly(p.non_prized_monthly_due);
+    setPrizedMonthly(p.prized_monthly_due);
+    setMaturityPayout(p.maturity_payout_amount);
+    setEarlyPayable(p.early_withdrawal_total_payable);
+  };
+
+  const handleSaveEditPlan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPlan) return;
+    setError(null);
+    try {
+      await apiFetch(`/api/chits/plans/${editingPlan.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          name,
+          chit_value: Number(chitValue),
+          installment_amount: Number(installment),
+          non_prized_monthly_due: Number(nonPrizedMonthly) || 0,
+          prized_monthly_due: Number(prizedMonthly) || 0,
+          maturity_payout_amount: Number(maturityPayout) || 0,
+          early_withdrawal_total_payable: Number(earlyPayable) || 0,
+        }),
+      });
+      setEditingPlan(null);
       load();
     } catch (err: any) {
       setError(err.message);
@@ -186,9 +222,21 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                     {p.collection_frequency} · {fmtINR(p.installment_amount)}/day typical · {p.member_count} members
                   </p>
                 </div>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
-                  {fmtINR(p.chit_value)}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
+                    {fmtINR(p.chit_value)}
+                  </span>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => openEditPlan(p)}
+                      className="pressable inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-slate-200/60 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white"
+                      aria-label={`Edit ${p.name}`}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-[12px]">
@@ -383,12 +431,23 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
         )}
       </section>
 
-      {showCreate && (
+      {(showCreate || editingPlan) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
-          <form onSubmit={handleCreatePlan} className="glass-surface w-full max-w-md rounded-3xl p-6 space-y-3.5">
+          <form
+            onSubmit={editingPlan ? handleSaveEditPlan : handleCreatePlan}
+            className="glass-surface w-full max-w-md rounded-3xl p-6 space-y-3.5"
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-[17px] font-semibold text-slate-900 dark:text-white">Create Chit Plan</h3>
-              <button type="button" onClick={() => setShowCreate(false)}>
+              <h3 className="text-[17px] font-semibold text-slate-900 dark:text-white">
+                {editingPlan ? 'Edit EMI Chit Plan' : 'Create Chit Plan'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCreate(false);
+                  setEditingPlan(null);
+                }}
+              >
                 <X className="h-4 w-4 text-slate-500" />
               </button>
             </div>
@@ -497,7 +556,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
               type="submit"
               className="pressable w-full rounded-full bg-slate-900 py-2.5 text-[14px] font-semibold text-white dark:bg-white dark:text-slate-900"
             >
-              Create Plan
+              {editingPlan ? 'Save Plan Changes' : 'Create Plan'}
             </button>
           </form>
         </div>
