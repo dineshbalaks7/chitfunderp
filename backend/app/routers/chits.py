@@ -38,6 +38,7 @@ class CreatePlanRequest(BaseModel):
     prized_monthly_due: Decimal = Field(default=Decimal("0.00"), ge=0)
     maturity_payout_amount: Decimal = Field(default=Decimal("0.00"), ge=0)
     early_withdrawal_total_payable: Decimal = Field(default=Decimal("0.00"), ge=0)
+    interest_rate: Decimal = Field(default=Decimal("0.00"), ge=0, le=100)
     collection_frequency: str = "daily"  # daily | weekly | monthly
     duration_count: int = Field(gt=0, le=1000)
     start_date: date
@@ -51,6 +52,7 @@ class UpdatePlanRequest(BaseModel):
     prized_monthly_due: Optional[Decimal] = Field(default=None, ge=0)
     maturity_payout_amount: Optional[Decimal] = Field(default=None, ge=0)
     early_withdrawal_total_payable: Optional[Decimal] = Field(default=None, ge=0)
+    interest_rate: Optional[Decimal] = Field(default=None, ge=0, le=100)
     is_active: Optional[bool] = None
 
 
@@ -166,6 +168,7 @@ def list_plans(
                 "prized_monthly_due": str(to_money(p.prized_monthly_due or 0)),
                 "maturity_payout_amount": str(to_money(p.maturity_payout_amount or 0)),
                 "early_withdrawal_total_payable": str(to_money(p.early_withdrawal_total_payable or 0)),
+                "interest_rate": str(to_money(p.interest_rate or 0)),
                 "collection_frequency": p.collection_frequency,
                 "duration_count": p.duration_count,
                 "start_date": p.start_date.isoformat(),
@@ -208,6 +211,7 @@ def create_plan(
         prized_monthly_due=to_money(body.prized_monthly_due),
         maturity_payout_amount=to_money(body.maturity_payout_amount),
         early_withdrawal_total_payable=to_money(body.early_withdrawal_total_payable),
+        interest_rate=to_money(body.interest_rate),
         collection_frequency=freq,
         duration_count=body.duration_count,
         start_date=body.start_date,
@@ -270,6 +274,8 @@ def update_plan(
         plan.maturity_payout_amount = to_money(body.maturity_payout_amount)
     if body.early_withdrawal_total_payable is not None:
         plan.early_withdrawal_total_payable = to_money(body.early_withdrawal_total_payable)
+    if body.interest_rate is not None:
+        plan.interest_rate = to_money(body.interest_rate)
     if body.is_active is not None:
         plan.is_active = body.is_active
 
@@ -293,6 +299,7 @@ def update_plan(
             "prized_monthly_due": str(to_money(plan.prized_monthly_due or 0)),
             "maturity_payout_amount": str(to_money(plan.maturity_payout_amount or 0)),
             "early_withdrawal_total_payable": str(to_money(plan.early_withdrawal_total_payable or 0)),
+            "interest_rate": str(to_money(plan.interest_rate or 0)),
             "is_active": plan.is_active,
         }
     }

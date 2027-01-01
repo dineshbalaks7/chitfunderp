@@ -27,6 +27,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
   const [prizedMonthly, setPrizedMonthly] = useState('6000');
   const [maturityPayout, setMaturityPayout] = useState('58000');
   const [earlyPayable, setEarlyPayable] = useState('70000');
+  const [interestRate, setInterestRate] = useState('0');
   const [frequency, setFrequency] = useState('daily');
   const [duration, setDuration] = useState('20');
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -72,6 +73,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
           prized_monthly_due: Number(prizedMonthly) || 0,
           maturity_payout_amount: Number(maturityPayout) || 0,
           early_withdrawal_total_payable: Number(earlyPayable) || 0,
+          interest_rate: Number(interestRate) || 0,
           collection_frequency: frequency,
           duration_count: Number(duration),
           start_date: startDate,
@@ -94,6 +96,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
     setPrizedMonthly(p.prized_monthly_due);
     setMaturityPayout(p.maturity_payout_amount);
     setEarlyPayable(p.early_withdrawal_total_payable);
+    setInterestRate(p.interest_rate ?? '0');
   };
 
   const handleSaveEditPlan = async (e: React.FormEvent) => {
@@ -111,6 +114,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
           prized_monthly_due: Number(prizedMonthly) || 0,
           maturity_payout_amount: Number(maturityPayout) || 0,
           early_withdrawal_total_payable: Number(earlyPayable) || 0,
+          interest_rate: Number(interestRate) || 0,
         }),
       });
       setEditingPlan(null);
@@ -220,6 +224,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                   </h3>
                   <p className="text-[12px] text-slate-500 dark:text-slate-400 capitalize">
                     {p.collection_frequency} · {fmtINR(p.installment_amount)}/day typical · {p.member_count} members
+                    {Number(p.interest_rate) > 0 ? ` · ${Number(p.interest_rate)}% interest` : ''}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -505,6 +510,19 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                 />
               </label>
             </div>
+            <label className="block text-[11px] text-slate-600 dark:text-slate-300">
+              Interest Rate (%)
+              <input
+                type="number"
+                min={0}
+                max={100}
+                step="0.1"
+                value={interestRate}
+                onChange={(e) => setInterestRate(e.target.value)}
+                placeholder="e.g. 2 or 12"
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] tabular-nums dark:border-white/15 dark:bg-slate-900 dark:text-white"
+              />
+            </label>
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={frequency}
