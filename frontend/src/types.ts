@@ -62,6 +62,8 @@ export interface ChitPlan {
   installment_amount: string;
   non_prized_monthly_due: string;
   prized_monthly_due: string;
+  maturity_payout_amount: string;
+  early_withdrawal_total_payable: string;
   collection_frequency: string;
   duration_count: number;
   start_date: string;

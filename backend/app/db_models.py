@@ -209,6 +209,12 @@ class ChitPlan(Base):
     prized_monthly_due: Mapped[Decimal] = mapped_column(
         Numeric(14, 2), nullable=False, default=Decimal("0.00"), server_default="0.00"
     )
+    maturity_payout_amount: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False, default=Decimal("0.00"), server_default="0.00"
+    )
+    early_withdrawal_total_payable: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False, default=Decimal("0.00"), server_default="0.00"
+    )
     collection_frequency: Mapped[str] = mapped_column(String(30), nullable=False, default="daily")
     duration_count: Mapped[int] = mapped_column(Integer, nullable=False)
     start_date: Mapped[date] = mapped_column(Date, nullable=False)

@@ -36,6 +36,8 @@ class CreatePlanRequest(BaseModel):
     installment_amount: Decimal = Field(gt=0)
     non_prized_monthly_due: Decimal = Field(default=Decimal("0.00"), ge=0)
     prized_monthly_due: Decimal = Field(default=Decimal("0.00"), ge=0)
+    maturity_payout_amount: Decimal = Field(default=Decimal("0.00"), ge=0)
+    early_withdrawal_total_payable: Decimal = Field(default=Decimal("0.00"), ge=0)
     collection_frequency: str = "daily"  # daily | weekly | monthly
     duration_count: int = Field(gt=0, le=1000)
     start_date: date
@@ -151,6 +153,8 @@ def list_plans(
                 "installment_amount": str(p.installment_amount),
                 "non_prized_monthly_due": str(to_money(p.non_prized_monthly_due or 0)),
                 "prized_monthly_due": str(to_money(p.prized_monthly_due or 0)),
+                "maturity_payout_amount": str(to_money(p.maturity_payout_amount or 0)),
+                "early_withdrawal_total_payable": str(to_money(p.early_withdrawal_total_payable or 0)),
                 "collection_frequency": p.collection_frequency,
                 "duration_count": p.duration_count,
                 "start_date": p.start_date.isoformat(),
@@ -191,6 +195,8 @@ def create_plan(
         installment_amount=to_money(body.installment_amount),
         non_prized_monthly_due=to_money(body.non_prized_monthly_due),
         prized_monthly_due=to_money(body.prized_monthly_due),
+        maturity_payout_amount=to_money(body.maturity_payout_amount),
+        early_withdrawal_total_payable=to_money(body.early_withdrawal_total_payable),
         collection_frequency=freq,
         duration_count=body.duration_count,
         start_date=body.start_date,

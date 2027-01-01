@@ -24,6 +24,8 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
   const [installment, setInstallment] = useState('200');
   const [nonPrizedMonthly, setNonPrizedMonthly] = useState('5000');
   const [prizedMonthly, setPrizedMonthly] = useState('6000');
+  const [maturityPayout, setMaturityPayout] = useState('58000');
+  const [earlyPayable, setEarlyPayable] = useState('70000');
   const [frequency, setFrequency] = useState('daily');
   const [duration, setDuration] = useState('20');
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -67,6 +69,8 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
           installment_amount: Number(installment),
           non_prized_monthly_due: Number(nonPrizedMonthly) || 0,
           prized_monthly_due: Number(prizedMonthly) || 0,
+          maturity_payout_amount: Number(maturityPayout) || 0,
+          early_withdrawal_total_payable: Number(earlyPayable) || 0,
           collection_frequency: frequency,
           duration_count: Number(duration),
           start_date: startDate,
@@ -205,6 +209,27 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                   </p>
                 </div>
               </div>
+
+              {(Number(p.maturity_payout_amount) > 0 || Number(p.early_withdrawal_total_payable) > 0) && (
+                <div className="grid grid-cols-2 gap-2 text-[12px]">
+                  <div className="rounded-2xl bg-emerald-50/80 px-3 py-2 dark:bg-emerald-500/10">
+                    <p className="text-[10px] font-semibold text-emerald-700 uppercase dark:text-emerald-300">
+                      Full-Term Payout
+                    </p>
+                    <p className="mt-0.5 text-[14px] font-semibold text-emerald-900 dark:text-emerald-200 tabular-nums">
+                      {fmtINR(p.maturity_payout_amount)}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-rose-50/80 px-3 py-2 dark:bg-rose-500/10">
+                    <p className="text-[10px] font-semibold text-rose-700 uppercase dark:text-rose-300">
+                      Early Take Total Payable
+                    </p>
+                    <p className="mt-0.5 text-[14px] font-semibold text-rose-900 dark:text-rose-200 tabular-nums">
+                      {fmtINR(p.early_withdrawal_total_payable)}
+                    </p>
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-100/70 p-3 text-center dark:bg-white/5">
                 <div>
@@ -416,6 +441,28 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                   min={0}
                   value={prizedMonthly}
                   onChange={(e) => setPrizedMonthly(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] tabular-nums dark:border-white/15 dark:bg-slate-900 dark:text-white"
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="text-[11px] text-emerald-700 dark:text-emerald-300">
+                Full-Term Payout (₹)
+                <input
+                  type="number"
+                  min={0}
+                  value={maturityPayout}
+                  onChange={(e) => setMaturityPayout(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] tabular-nums dark:border-white/15 dark:bg-slate-900 dark:text-white"
+                />
+              </label>
+              <label className="text-[11px] text-rose-700 dark:text-rose-300">
+                Early Take Total Payable (₹)
+                <input
+                  type="number"
+                  min={0}
+                  value={earlyPayable}
+                  onChange={(e) => setEarlyPayable(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] tabular-nums dark:border-white/15 dark:bg-slate-900 dark:text-white"
                 />
               </label>
