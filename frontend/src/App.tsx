@@ -187,7 +187,7 @@ export default function App() {
   return (
     <div className="ambient-canvas min-h-dvh flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col justify-between border-r border-slate-200/60 bg-white/55 p-4 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/55">
+      <aside className="hidden lg:flex lg:sticky lg:top-0 lg:h-dvh w-64 shrink-0 flex-col justify-between overflow-y-auto border-r border-slate-200/60 bg-white/55 p-4 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/55">
         <div>
           <div className="mb-6 flex items-center gap-2.5 px-1 pt-1">
             <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-white p-0.5 shadow-sm ring-1 ring-slate-200/70">
