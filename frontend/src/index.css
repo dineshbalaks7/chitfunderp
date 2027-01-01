@@ -11,6 +11,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+:root:lang(ta) {
+  font-family: "Noto Sans Tamil", "Nirmala UI", "Tamil Sangam MN", system-ui, sans-serif;
+  line-height: 1.6;
+}
+
 :root.dark {
   color-scheme: dark;
 }

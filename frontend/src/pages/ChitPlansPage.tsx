@@ -1,3 +1,4 @@
+import { useTranslation } from '../language';
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Pencil, Plus, X } from 'lucide-react';
 import { apiFetch } from '../api';
@@ -9,6 +10,7 @@ const fmtINR = (val: string | number) =>
   );
 
 export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
+  const t = useTranslation();
   const [plans, setPlans] = useState<ChitPlan[]>([]);
   const [memberships, setMemberships] = useState<ChitMembership[]>([]);
   const [stores, setStores] = useState<ErpStore[]>([]);
@@ -183,10 +185,10 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">
-            EMI Chit Plans & Monthly Targets
+            {t('EMI Chit Plans & Monthly Targets')}
           </h2>
           <p className="text-[13px] text-slate-500 dark:text-slate-400">
-            Fixed-term EMI chit plans — customers pay daily (₹100 / ₹200 / any amount) toward their monthly due.
+            {t('Fixed-term EMI chit plans — customers pay daily (₹100 / ₹200 / any amount) toward their monthly due.')}
           </p>
         </div>
         {isAdmin && (
@@ -196,14 +198,14 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
             className="pressable inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2.5 text-[13px] font-semibold text-white dark:bg-white dark:text-slate-900"
           >
             <Plus className="h-4 w-4" />
-            New Chit Plan
+            {t('New Chit Plan')}
           </button>
         )}
       </div>
 
       {error && (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-[13px] text-rose-700">
-          {error}
+          {t(error)}
         </div>
       )}
 
@@ -211,7 +213,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
         <div className="glass-surface h-40 animate-pulse rounded-3xl" />
       ) : plans.length === 0 ? (
         <div className="glass-surface rounded-3xl p-8 text-center text-sm text-slate-400">
-          No chit plans created yet.
+          {t('No chit plans created yet.')}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -223,8 +225,8 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                     {p.name}
                   </h3>
                   <p className="text-[12px] text-slate-500 dark:text-slate-400 capitalize">
-                    {p.collection_frequency} · {fmtINR(p.installment_amount)}/day typical · {p.member_count} members
-                    {Number(p.interest_rate) > 0 ? ` · ${Number(p.interest_rate)}% interest` : ''}
+                    {t(p.collection_frequency)} · {fmtINR(p.installment_amount)}{t('/day typical ·')} {p.member_count} {t('members')}
+                    {Number(p.interest_rate) > 0 ? t(' · {0}% interest', Number(p.interest_rate)) : ''}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -236,7 +238,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                       type="button"
                       onClick={() => openEditPlan(p)}
                       className="pressable inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-slate-200/60 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white"
-                      aria-label={`Edit ${p.name}`}
+                      aria-label={t('Edit {0}', p.name)}
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -247,7 +249,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
               <div className="grid grid-cols-2 gap-2 text-[12px]">
                 <div className="rounded-2xl bg-sky-50/80 px-3 py-2 dark:bg-sky-500/10">
                   <p className="text-[10px] font-semibold text-sky-700 uppercase dark:text-sky-300">
-                    Not Taken / Month
+                    {t('Not Taken / Month')}
                   </p>
                   <p className="mt-0.5 text-[14px] font-semibold text-sky-900 dark:text-sky-200 tabular-nums">
                     {fmtINR(p.non_prized_monthly_due)}
@@ -255,7 +257,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                 </div>
                 <div className="rounded-2xl bg-amber-50/80 px-3 py-2 dark:bg-amber-500/10">
                   <p className="text-[10px] font-semibold text-amber-700 uppercase dark:text-amber-300">
-                    Withdrawn / Month
+                    {t('Withdrawn / Month')}
                   </p>
                   <p className="mt-0.5 text-[14px] font-semibold text-amber-900 dark:text-amber-200 tabular-nums">
                     {fmtINR(p.prized_monthly_due)}
@@ -267,7 +269,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                 <div className="grid grid-cols-2 gap-2 text-[12px]">
                   <div className="rounded-2xl bg-emerald-50/80 px-3 py-2 dark:bg-emerald-500/10">
                     <p className="text-[10px] font-semibold text-emerald-700 uppercase dark:text-emerald-300">
-                      Full-Term Payout
+                      {t('Full-Term Payout')}
                     </p>
                     <p className="mt-0.5 text-[14px] font-semibold text-emerald-900 dark:text-emerald-200 tabular-nums">
                       {fmtINR(p.maturity_payout_amount)}
@@ -275,7 +277,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                   </div>
                   <div className="rounded-2xl bg-rose-50/80 px-3 py-2 dark:bg-rose-500/10">
                     <p className="text-[10px] font-semibold text-rose-700 uppercase dark:text-rose-300">
-                      Early Take Total Payable
+                      {t('Early Take Total Payable')}
                     </p>
                     <p className="mt-0.5 text-[14px] font-semibold text-rose-900 dark:text-rose-200 tabular-nums">
                       {fmtINR(p.early_withdrawal_total_payable)}
@@ -290,7 +292,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                   onClick={() => setEnrollPlan(p)}
                   className="pressable w-full rounded-full border border-slate-200 bg-white/80 py-2 text-[13px] font-medium text-slate-800 hover:bg-white dark:border-white/15 dark:bg-white/10 dark:text-white"
                 >
-                  Enroll Customer Membership
+                  {t('Enroll Customer Membership')}
                 </button>
               )}
             </div>
@@ -303,10 +305,10 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/60 px-5 py-3.5 dark:border-white/10">
           <div>
             <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">
-              Monthly Fulfillment Tracker
+              {t('Monthly Fulfillment Tracker')}
             </h3>
             <p className="text-[12px] text-slate-500 dark:text-slate-400">
-              All daily payments in the selected month count toward the member’s target.
+              {t('All daily payments in the selected month count toward the member’s target.')}
             </p>
           </div>
           <input
@@ -318,18 +320,18 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
         </div>
 
         {memberships.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-400">No enrolled members yet.</div>
+          <div className="p-8 text-center text-sm text-slate-400">{t('No enrolled members yet.')}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px]">
               <thead className="bg-slate-50/70 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:bg-white/5 dark:text-slate-400">
                 <tr>
-                  <th className="px-5 py-3">Customer</th>
-                  <th className="px-5 py-3">Plan</th>
-                  <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3">Monthly Progress</th>
-                  <th className="px-5 py-3 text-right">Remaining</th>
-                  {isAdmin && <th className="px-5 py-3 text-right">Action</th>}
+                  <th className="px-5 py-3">{t('Customer')}</th>
+                  <th className="px-5 py-3">{t('Plan')}</th>
+                  <th className="px-5 py-3">{t('Status')}</th>
+                  <th className="px-5 py-3">{t('Monthly Progress')}</th>
+                  <th className="px-5 py-3 text-right">{t('Remaining')}</th>
+                  {isAdmin && <th className="px-5 py-3 text-right">{t('Action')}</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/50 dark:divide-white/5">
@@ -346,7 +348,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                           </span>
                           {m.store_section && (
                             <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-                              Group {m.store_section}
+                              {t('Group')} {m.store_section}
                             </span>
                           )}
                         </div>
@@ -360,7 +362,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                               : 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'
                           }`}
                         >
-                          {m.has_withdrawn ? 'Withdrawn' : 'Not Taken'}
+                          {m.has_withdrawn ? t('Withdrawn') : t('Not Taken')}
                         </span>
                       </td>
                       <td className="px-5 py-3 min-w-[180px]">
@@ -387,7 +389,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                         {m.month_status === 'fulfilled' ? (
                           <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                             <CheckCircle2 className="h-3.5 w-3.5" />
-                            Fulfilled
+                            {t('Fulfilled')}
                           </span>
                         ) : (
                           <span className="text-slate-900 dark:text-white">
@@ -402,7 +404,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                             onClick={() => toggleWithdrawn(m)}
                             className="pressable rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/10 dark:text-slate-200"
                           >
-                            {m.has_withdrawn ? 'Set Not Taken' : 'Mark Withdrawn'}
+                            {m.has_withdrawn ? t('Set Not Taken') : t('Mark Withdrawn')}
                           </button>
                         </td>
                       )}
@@ -419,14 +421,15 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
           <form
             onSubmit={editingPlan ? handleSaveEditPlan : handleCreatePlan}
-            className="glass-surface w-full max-w-md rounded-3xl p-6 space-y-3.5"
+            className="glass-surface max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl p-6 space-y-3.5"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-[17px] font-semibold text-slate-900 dark:text-white">
-                {editingPlan ? 'Edit EMI Chit Plan' : 'Create Chit Plan'}
+                {editingPlan ? t('Edit EMI Chit Plan') : t('Create Chit Plan')}
               </h3>
               <button
                 type="button"
+                aria-label={t('Close')}
                 onClick={() => {
                   setShowCreate(false);
                   setEditingPlan(null);
@@ -437,14 +440,14 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
             </div>
             <input
               required
-              placeholder="Plan Name (e.g. Daily ₹1,00,000 Chit)"
+              placeholder={t("Plan Name (e.g. Daily ₹1,00,000 Chit)")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] dark:border-white/15 dark:bg-slate-900 dark:text-white"
             />
             <div className="grid grid-cols-2 gap-2">
               <label className="text-[11px] text-slate-500">
-                Chit Value (₹)
+                {t('Chit Value (₹)')}
                 <input
                   required
                   type="number"
@@ -454,7 +457,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                 />
               </label>
               <label className="text-[11px] text-slate-500">
-                Typical Daily (₹100/200)
+                {t('Typical Daily (₹100/200)')}
                 <input
                   required
                   type="number"
@@ -466,7 +469,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <label className="text-[11px] text-sky-700 dark:text-sky-300">
-                Not Taken Monthly Due (₹)
+                {t('Not Taken Monthly Due (₹)')}
                 <input
                   required
                   type="number"
@@ -477,7 +480,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                 />
               </label>
               <label className="text-[11px] text-amber-700 dark:text-amber-300">
-                Withdrawn Monthly Due (₹)
+                {t('Withdrawn Monthly Due (₹)')}
                 <input
                   required
                   type="number"
@@ -490,7 +493,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <label className="text-[11px] text-emerald-700 dark:text-emerald-300">
-                Full-Term Payout (₹)
+                {t('Full-Term Payout (₹)')}
                 <input
                   type="number"
                   min={0}
@@ -500,7 +503,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                 />
               </label>
               <label className="text-[11px] text-rose-700 dark:text-rose-300">
-                Early Take Total Payable (₹)
+                {t('Early Take Total Payable (₹)')}
                 <input
                   type="number"
                   min={0}
@@ -511,7 +514,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
               </label>
             </div>
             <label className="block text-[11px] text-slate-600 dark:text-slate-300">
-              Interest Rate (%)
+              {t('Interest Rate (%)')}
               <input
                 type="number"
                 min={0}
@@ -519,7 +522,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                 step="0.1"
                 value={interestRate}
                 onChange={(e) => setInterestRate(e.target.value)}
-                placeholder="e.g. 2 or 12"
+                placeholder={t("e.g. 2 or 12")}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] tabular-nums dark:border-white/15 dark:bg-slate-900 dark:text-white"
               />
             </label>
@@ -529,14 +532,14 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                 onChange={(e) => setFrequency(e.target.value)}
                 className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] dark:border-white/15 dark:bg-slate-900 dark:text-white"
               >
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
+                <option value="daily">{t('Daily')}</option>
+                <option value="weekly">{t('Weekly')}</option>
+                <option value="monthly">{t('Monthly')}</option>
               </select>
               <input
                 required
                 type="number"
-                placeholder="Duration (months/count)"
+                placeholder={t("Duration (months/count)")}
                 value={duration}
                 onChange={(e) => setDuration(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] tabular-nums dark:border-white/15 dark:bg-slate-900 dark:text-white"
@@ -553,7 +556,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
               type="submit"
               className="pressable w-full rounded-full bg-slate-900 py-2.5 text-[14px] font-semibold text-white dark:bg-white dark:text-slate-900"
             >
-              {editingPlan ? 'Save Plan Changes' : 'Create Plan'}
+              {editingPlan ? t('Save Plan Changes') : t('Create Plan')}
             </button>
           </form>
         </div>
@@ -564,9 +567,9 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
           <form onSubmit={handleEnroll} className="glass-surface w-full max-w-md rounded-3xl p-6 space-y-3.5">
             <div className="flex items-center justify-between">
               <h3 className="text-[17px] font-semibold text-slate-900 dark:text-white">
-                Enroll in {enrollPlan.name}
+                {t('Enroll in')} {enrollPlan.name}
               </h3>
-              <button type="button" onClick={() => setEnrollPlan(null)}>
+              <button type="button" aria-label={t('Close')} onClick={() => setEnrollPlan(null)}>
                 <X className="h-4 w-4 text-slate-500" />
               </button>
             </div>
@@ -577,12 +580,12 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
             >
               {stores.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.store_code} — {s.name} {s.section ? `(Group ${s.section})` : ''}
+                  {s.store_code} — {s.name} {s.section ? t('(Group {0})', s.section) : ''}
                 </option>
               ))}
             </select>
             <input
-              placeholder="Membership Label (e.g. Primary, Slot 2)"
+              placeholder={t("Membership Label (e.g. Primary, Slot 2)")}
               value={memberLabel}
               onChange={(e) => setMemberLabel(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] dark:border-white/15 dark:bg-slate-900 dark:text-white"
@@ -590,7 +593,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
             <input
               type="number"
               min="1"
-              placeholder="Initial installment schedules to generate"
+              placeholder={t("Initial installment schedules to generate")}
               value={scheduleCount}
               onChange={(e) => setScheduleCount(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] dark:border-white/15 dark:bg-slate-900 dark:text-white"
@@ -601,13 +604,13 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
               />
-              Set as default membership for voice collection
+              {t('Set as default membership for voice collection')}
             </label>
             <button
               type="submit"
               className="pressable w-full rounded-full bg-slate-900 py-2.5 text-[14px] font-semibold text-white dark:bg-white dark:text-slate-900"
             >
-              Enroll Customer
+              {t('Enroll Customer')}
             </button>
           </form>
         </div>

@@ -1,8 +1,10 @@
+import { useTranslation } from '../language';
 import { memo } from 'react';
 import { Mic, Square } from 'lucide-react';
 import type { SarvamStatusState } from '../types';
 
 interface MicControlProps {
+  ready: boolean;
   isRecording: boolean;
   recordingSeconds: number;
   waveformBars: number[];
@@ -19,6 +21,7 @@ function formatDuration(totalSeconds: number): string {
 }
 
 export const MicControl = memo(function MicControl({
+  ready,
   isRecording,
   recordingSeconds,
   waveformBars,
@@ -27,6 +30,7 @@ export const MicControl = memo(function MicControl({
   sarvamConfigured,
   onToggle,
 }: MicControlProps) {
+  const t = useTranslation();
   return (
     <section className="glass-surface rounded-[28px] px-5 py-6 sm:px-8 sm:py-7">
       <div className="flex flex-col items-center">
@@ -35,11 +39,11 @@ export const MicControl = memo(function MicControl({
           {isRecording ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1 text-[12px] font-semibold tracking-wide text-rose-600 uppercase">
               <span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
-              Listening continuously
+              {t('Listening continuously')}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100/90 px-3 py-1 text-[12px] font-medium text-slate-600">
-              Tap once to start continuous capture
+              {t(ready ? 'Tap once to start continuous capture' : 'Connecting to voice service…')}
             </span>
           )}
         </div>
@@ -58,8 +62,9 @@ export const MicControl = memo(function MicControl({
           <button
             type="button"
             onClick={onToggle}
-            aria-label={isRecording ? 'Stop recording' : 'Start recording'}
-            className={`pressable relative z-10 flex h-24 w-24 items-center justify-center rounded-full shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-900/20 ${
+            disabled={!ready}
+            aria-label={isRecording ? t('Stop recording') : t('Start recording')}
+            className={`pressable relative z-10 flex h-24 w-24 items-center justify-center rounded-full shadow-lg disabled:opacity-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-900/20 ${
               isRecording
                 ? 'bg-gradient-to-b from-rose-500 to-rose-600 text-white shadow-rose-500/30'
                 : 'bg-gradient-to-b from-slate-800 to-slate-950 text-white shadow-slate-900/25'
@@ -99,15 +104,15 @@ export const MicControl = memo(function MicControl({
         {/* Subtle status helper */}
         <p className="mt-3 max-w-md text-center text-[12px] text-slate-500">
           {sarvamMessage
-            ? sarvamMessage
+            ? t(sarvamMessage)
             : sarvamConfigured
-              ? 'Speak naturally: "AK 500, Muthu 200, Arun 400" or in Tamil "ஏ கே ஐநூறு"'
-              : 'Sarvam API key not configured on backend yet — you can test parsing below using Simulate Voice.'}
+              ? t('Speak naturally: "AK 500, Muthu 200, Arun 400" or in Tamil "ஏ கே ஐநூறு"')
+              : t('Sarvam API key not configured on backend yet — you can test parsing below using Simulate Voice.')}
         </p>
 
         {sarvamStatus === 'error' && (
           <div className="mt-2 rounded-full bg-rose-50 px-3 py-1 text-[11px] font-medium text-rose-700">
-            Streaming interrupted — collected entries are safely kept in memory.
+            {t('Streaming interrupted — collected entries are safely kept in memory.')}
           </div>
         )}
       </div>

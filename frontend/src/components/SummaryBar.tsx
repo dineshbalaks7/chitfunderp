@@ -1,3 +1,4 @@
+import { useTranslation } from '../language';
 import { memo } from 'react';
 import { CheckCircle2, Trash2 } from 'lucide-react';
 import type { SessionSummary } from '../types';
@@ -20,12 +21,13 @@ export const SummaryBar = memo(function SummaryBar({
   onClear,
   onConfirm,
 }: SummaryBarProps) {
+  const t = useTranslation();
   return (
     <section className="glass-surface rounded-[24px] p-4 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-[11px] font-semibold tracking-[0.04em] text-slate-500 uppercase">
-            Running Collection Total
+            {t('Running Collection Total')}
           </p>
           <div className="mt-0.5 flex items-baseline gap-3">
             <span className="text-[32px] font-semibold tracking-[-0.03em] text-slate-950 tabular-nums">
@@ -33,8 +35,8 @@ export const SummaryBar = memo(function SummaryBar({
             </span>
             <span className="text-[13px] font-medium text-slate-500 tabular-nums">
               {summary.transaction_count}{' '}
-              {summary.transaction_count === 1 ? 'entry' : 'entries'}
-              {summary.provisional_count > 0 && ` · ${summary.provisional_count} live`}
+              {summary.transaction_count === 1 ? t('entry') : t('entries')}
+              {summary.provisional_count > 0 && t(' · {0} live', summary.provisional_count)}
             </span>
           </div>
         </div>
@@ -47,7 +49,7 @@ export const SummaryBar = memo(function SummaryBar({
             className="pressable inline-flex items-center justify-center gap-1.5 rounded-full border border-slate-200/90 bg-white/80 px-4 py-2.5 text-[13px] font-medium text-slate-700 hover:bg-white disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Clear
+            {t('Clear')}
           </button>
           <button
             type="button"
@@ -60,14 +62,14 @@ export const SummaryBar = memo(function SummaryBar({
             }`}
           >
             <CheckCircle2 className="h-4 w-4" />
-            {summary.confirmed ? 'Session Confirmed' : 'Confirm Session'}
+            {summary.confirmed ? t('Session Confirmed') : t('Confirm Session')}
           </button>
         </div>
       </div>
 
       {summary.confirmed && (
         <div className="mt-3 rounded-xl border border-amber-200/80 bg-amber-50/85 px-3.5 py-2 text-[12px] text-amber-800">
-          Session confirmed in memory only. Database persistence is scheduled for a later phase — entries are not yet permanently saved.
+          {t('Session confirmed in memory only. Database persistence is scheduled for a later phase — entries are not yet permanently saved.')}
         </div>
       )}
     </section>

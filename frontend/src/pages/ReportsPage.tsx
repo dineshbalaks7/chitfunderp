@@ -1,3 +1,4 @@
+import { useTranslation } from '../language';
 import { useCallback, useEffect, useState } from 'react';
 import { FileSpreadsheet, FileText } from 'lucide-react';
 import { apiFetch, downloadFile } from '../api';
@@ -21,6 +22,7 @@ const fmtINR = (val: string) =>
   );
 
 export function ReportsPage() {
+  const t = useTranslation();
   const [dateFrom, setDateFrom] = useState(() => new Date().toISOString().slice(0, 10));
   const [dateTo, setDateTo] = useState(() => new Date().toISOString().slice(0, 10));
   const [rows, setRows] = useState<ReportRow[]>([]);
@@ -71,10 +73,10 @@ export function ReportsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">
-            Financial Reports
+            {t('Financial Reports')}
           </h2>
           <p className="text-[13px] text-slate-500 dark:text-slate-400">
-            Export totals match PostgreSQL records exactly.
+            {t('Export totals match PostgreSQL records exactly.')}
           </p>
         </div>
         <div className="flex gap-2">
@@ -99,7 +101,7 @@ export function ReportsPage() {
 
       <div className="glass-surface-subtle flex flex-wrap items-center gap-3 rounded-2xl p-3.5">
         <div className="flex items-center gap-2 text-[13px]">
-          <span className="text-slate-500">From</span>
+          <span className="text-slate-500">{t('From')}</span>
           <input
             type="date"
             value={dateFrom}
@@ -108,7 +110,7 @@ export function ReportsPage() {
           />
         </div>
         <div className="flex items-center gap-2 text-[13px]">
-          <span className="text-slate-500">To</span>
+          <span className="text-slate-500">{t('To')}</span>
           <input
             type="date"
             value={dateTo}
@@ -116,40 +118,40 @@ export function ReportsPage() {
             className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[13px] dark:border-white/15 dark:bg-slate-900 dark:text-white"
           />
         </div>
-        <div className="ml-auto flex gap-4 text-[13px] tabular-nums">
+        <div className="ml-auto flex flex-wrap gap-4 text-[13px] tabular-nums">
           <span className="text-slate-600 dark:text-slate-300">
-            Confirmed: <strong className="text-emerald-700 dark:text-emerald-400">{fmtINR(confirmedTotal)}</strong>
+            {t('Confirmed:')} <strong className="text-emerald-700 dark:text-emerald-400">{fmtINR(confirmedTotal)}</strong>
           </span>
           <span className="text-slate-600 dark:text-slate-300">
-            Reversed: <strong className="text-rose-600 dark:text-rose-400">{fmtINR(reversedTotal)}</strong>
+            {t('Reversed:')} <strong className="text-rose-600 dark:text-rose-400">{fmtINR(reversedTotal)}</strong>
           </span>
         </div>
       </div>
 
       {exportErr && (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2 text-[13px] text-rose-700">
-          {exportErr}
+          {t(exportErr)}
         </div>
       )}
 
       <section className="glass-surface rounded-3xl overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-sm text-slate-400">Loading report...</div>
+          <div className="p-8 text-center text-sm text-slate-400">{t('Loading report...')}</div>
         ) : rows.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-400">
-            No collection entries in the selected date range.
+            {t('No collection entries in the selected date range.')}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px]">
               <thead className="bg-slate-50/70 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:bg-white/5 dark:text-slate-400">
                 <tr>
-                  <th className="px-5 py-3">Date</th>
-                  <th className="px-5 py-3">Store</th>
-                  <th className="px-5 py-3">Collector</th>
-                  <th className="px-5 py-3">Method</th>
-                  <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3 text-right">Amount</th>
+                  <th className="px-5 py-3">{t('Date')}</th>
+                  <th className="px-5 py-3">{t('Store')}</th>
+                  <th className="px-5 py-3">{t('Collector')}</th>
+                  <th className="px-5 py-3">{t('Method')}</th>
+                  <th className="px-5 py-3">{t('Status')}</th>
+                  <th className="px-5 py-3 text-right">{t('Amount')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/50 dark:divide-white/5">
@@ -167,8 +169,8 @@ export function ReportsPage() {
                       </div>
                     </td>
                     <td className="px-5 py-3 text-slate-600 dark:text-slate-300">{r.agent_name}</td>
-                    <td className="px-5 py-3 uppercase text-slate-500">{r.payment_method}</td>
-                    <td className="px-5 py-3 uppercase text-[11px] font-semibold">{r.status}</td>
+                    <td className="px-5 py-3 uppercase text-slate-500">{t(r.payment_method)}</td>
+                    <td className="px-5 py-3 uppercase text-[11px] font-semibold">{t(r.status)}</td>
                     <td className="px-5 py-3 text-right font-semibold tabular-nums text-slate-900 dark:text-white">
                       {fmtINR(r.amount)}
                     </td>

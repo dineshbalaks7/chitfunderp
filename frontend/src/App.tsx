@@ -1,3 +1,4 @@
+import { LanguageSelector, useTranslation } from './language';
 import { useEffect, useState } from 'react';
 import {
   FileBarChart2,
@@ -34,6 +35,7 @@ type Tab =
   | 'settings';
 
 export default function App() {
+  const t = useTranslation();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [tab, setTab] = useState<Tab>('dashboard');
@@ -91,7 +93,7 @@ export default function App() {
   if (checkingAuth) {
     return (
       <div className="ambient-canvas flex min-h-dvh items-center justify-center text-sm text-slate-500">
-        Loading Sivalingam Chit Funds ERP...
+        {t('Loading Sivalingam Chit Funds ERP...')}
       </div>
     );
   }
@@ -104,28 +106,29 @@ export default function App() {
             <div className="mb-3 overflow-hidden rounded-2xl bg-white p-2 shadow-sm ring-1 ring-slate-200/70">
               <img
                 src="/logo.jpg"
-                alt="Sivalingam Chit Funds"
+                alt={t("Sivalingam Chit Funds")}
                 className="h-24 w-auto object-contain"
               />
             </div>
-            <h1 className="sr-only">Sivalingam Chit Funds</h1>
+            <h1 className="sr-only">{t('Sivalingam Chit Funds')}</h1>
             <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
-              Sign in to Daily Collection ERP
+              {t('Sign in to Daily Collection ERP')}
             </p>
           </div>
 
           {loginError && (
             <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-[13px] text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300">
-              {loginError}
+              {t(loginError)}
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-3.5">
             <div>
-              <label className="mb-1 block text-[12px] font-medium text-slate-600 dark:text-slate-300">
-                Email
+              <label htmlFor="login-email" className="mb-1 block text-[12px] font-medium text-slate-600 dark:text-slate-300">
+                {t('Email')}
               </label>
               <input
+                id="login-email"
                 type="email"
                 required
                 autoComplete="username"
@@ -137,9 +140,10 @@ export default function App() {
             </div>
             <div>
               <label className="mb-1 block text-[12px] font-medium text-slate-600 dark:text-slate-300">
-                Password
+                {t('Password')}
               </label>
               <input
+                id="login-password"
                 type="password"
                 required
                 autoComplete="current-password"
@@ -154,33 +158,28 @@ export default function App() {
               disabled={signingIn}
               className="pressable mt-2 w-full rounded-full bg-slate-900 py-3 text-[14px] font-semibold text-white shadow-sm hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900"
             >
-              {signingIn ? 'Signing in...' : 'Sign In'}
+              {signingIn ? t('Signing in...') : t('Sign In')}
             </button>
           </form>
 
-          <button
-            type="button"
-            onClick={() => setDark((d) => !d)}
-            className="mt-5 flex w-full items-center justify-center gap-1.5 text-[12px] text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-          >
-            {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-            {dark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          </button>
+          <div className="mt-5 flex justify-center">
+            <LanguageSelector />
+          </div>
         </div>
       </div>
     );
   }
 
   const isAdmin = user.role === 'admin';
-  const navItems: Array<{ id: Tab; label: string; icon: React.ComponentType<{ className?: string }>; adminOnly?: boolean }> = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'voice', label: 'Voice Collect', icon: Mic },
-    { id: 'manual', label: 'Manual Entry', icon: PlusCircle },
-    { id: 'stores', label: 'Customers', icon: Store },
-    { id: 'chits', label: 'EMI Chits', icon: Layers },
-    { id: 'collections', label: 'History', icon: History },
-    { id: 'reports', label: 'Reports', icon: FileBarChart2 },
-    { id: 'settings', label: 'Settings', icon: Settings, adminOnly: true },
+  const navItems: Array<{ id: Tab; label: string; shortLabel?: string; icon: React.ComponentType<{ className?: string }>; adminOnly?: boolean }> = [
+    { id: 'dashboard', label: t('Dashboard'), icon: LayoutDashboard },
+    { id: 'voice', label: t('Voice Collect'), shortLabel: t('Voice'), icon: Mic },
+    { id: 'manual', label: t('Manual Entry'), shortLabel: t('Manual'), icon: PlusCircle },
+    { id: 'stores', label: t('Customers'), icon: Store },
+    { id: 'chits', label: t('EMI Chits'), shortLabel: t('EMI'), icon: Layers },
+    { id: 'collections', label: t('History'), icon: History },
+    { id: 'reports', label: t('Reports'), icon: FileBarChart2 },
+    { id: 'settings', label: t('Settings'), icon: Settings, adminOnly: true },
   ];
   const visibleNav = navItems.filter((n) => !n.adminOnly || isAdmin);
 
@@ -193,7 +192,7 @@ export default function App() {
             <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-white p-0.5 shadow-sm ring-1 ring-slate-200/70">
               <img
                 src="/logo.jpg"
-                alt="Sivalingam Chit Funds"
+                alt={t("Sivalingam Chit Funds")}
                 className="h-full w-full object-contain"
               />
             </div>
@@ -201,7 +200,7 @@ export default function App() {
               <p className="truncate text-[14px] font-semibold text-slate-900 dark:text-white">
                 {user.organization_name}
               </p>
-              <p className="truncate text-[11px] text-slate-500 capitalize">{user.role} workspace</p>
+              <p className="truncate text-[11px] text-slate-500 capitalize">{t(user.role)} {t('workspace')}</p>
             </div>
           </div>
 
@@ -220,7 +219,7 @@ export default function App() {
                       : 'text-slate-600 hover:bg-slate-200/50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10'
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-4 w-4 shrink-0" />
                   {item.label}
                 </button>
               );
@@ -236,21 +235,14 @@ export default function App() {
             <p className="truncate text-[11px] text-slate-500">{user.email}</p>
           </div>
           <div className="flex gap-1.5">
-            <button
-              type="button"
-              onClick={() => setDark((d) => !d)}
-              className="pressable flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white/80 py-2 text-[12px] font-medium text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
-            >
-              {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-              {dark ? 'Light' : 'Dark'}
-            </button>
+            <LanguageSelector className="pressable flex-1" />
             <button
               type="button"
               onClick={handleLogout}
               className="pressable flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white/80 py-2 text-[12px] font-medium text-rose-600 dark:border-white/10 dark:bg-white/5"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Sign out
+              {t('Sign out')}
             </button>
           </div>
         </div>
@@ -260,23 +252,24 @@ export default function App() {
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
         {/* Mobile Top Bar */}
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200/60 bg-white/75 px-4 py-2.5 backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-slate-950/75">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg bg-white p-0.5 shadow-sm ring-1 ring-slate-200/70">
               <img
                 src="/logo.jpg"
-                alt="Sivalingam Chit Funds"
+                alt={t("Sivalingam Chit Funds")}
                 className="h-full w-full object-contain"
               />
             </div>
-            <span className="text-[15px] font-semibold text-slate-900 dark:text-white">
-              Sivalingam Chit Funds
+            <span className="text-[13px] leading-snug font-semibold text-slate-900 dark:text-white">
+              {t('Sivalingam Chit Funds')}
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setDark((d) => !d)} className="p-1.5 text-slate-600 dark:text-slate-300">
+          <div className="flex shrink-0 items-center gap-1">
+            <LanguageSelector />
+            <button type="button" aria-label={dark ? t('Switch to Light Mode') : t('Switch to Dark Mode')} onClick={() => setDark((d) => !d)} className="p-1.5 text-slate-600 dark:text-slate-300">
               {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
-            <button type="button" onClick={handleLogout} className="p-1.5 text-rose-600">
+            <button type="button" aria-label={t('Sign out')} onClick={handleLogout} className="p-1.5 text-rose-600">
               <LogOut className="h-4 w-4" />
             </button>
           </div>
@@ -284,7 +277,7 @@ export default function App() {
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-24 lg:px-8 lg:py-7 lg:pb-10">
           {tab === 'dashboard' && <DashboardPage onOpenVoice={() => setTab('voice')} />}
-          {tab === 'voice' && <VoiceCollectPage />}
+          {tab === 'voice' && <VoiceCollectPage agentName={user.full_name} />}
           {tab === 'manual' && <ManualCollectPage />}
           {tab === 'stores' && <StoresPage isAdmin={isAdmin} />}
           {tab === 'chits' && <ChitPlansPage isAdmin={isAdmin} />}
@@ -303,12 +296,13 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1 text-[10px] font-medium ${
+                aria-label={item.label}
+                className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1 text-center text-[10px] font-medium ${
                   active ? 'text-slate-900 dark:text-white' : 'text-slate-400'
                 }`}
               >
                 <Icon className="h-4 w-4" />
-                <span>{item.label.split(' ')[0]}</span>
+                <span>{item.shortLabel ?? item.label}</span>
               </button>
             );
           })}

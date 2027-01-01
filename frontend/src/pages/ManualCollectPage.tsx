@@ -1,9 +1,11 @@
+import { useTranslation } from '../language';
 import { useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { apiFetch } from '../api';
 import type { ErpStore } from '../types';
 
 export function ManualCollectPage() {
+  const t = useTranslation();
   const [stores, setStores] = useState<ErpStore[]>([]);
   const [memberships, setMemberships] = useState<Array<{ id: string; plan_name: string; member_label: string; is_default_for_store: boolean }>>([]);
   const [storeId, setStoreId] = useState('');
@@ -64,10 +66,10 @@ export function ManualCollectPage() {
     <div className="mx-auto max-w-xl space-y-5">
       <div>
         <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">
-          Manual Collection Entry
+          {t('Manual Collection Entry')}
         </h2>
         <p className="text-[13px] text-slate-500 dark:text-slate-400">
-          Updates collection history, ledger entries, and installment schedules atomically.
+          {t('Updates collection history, ledger entries, and installment schedules atomically.')}
         </p>
       </div>
 
@@ -79,14 +81,14 @@ export function ManualCollectPage() {
               : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300'
           }`}
         >
-          {message.text}
+          {t(message.text)}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="glass-surface rounded-3xl p-6 space-y-4">
         <div>
           <label className="mb-1.5 block text-[12px] font-medium text-slate-600 dark:text-slate-300">
-            Store
+            {t('Store')}
           </label>
           <select
             required
@@ -105,7 +107,7 @@ export function ManualCollectPage() {
         {memberships.length > 0 && (
           <div>
             <label className="mb-1.5 block text-[12px] font-medium text-slate-600 dark:text-slate-300">
-              Chit Membership
+              {t('Chit Membership')}
             </label>
             <select
               value={membershipId}
@@ -114,7 +116,7 @@ export function ManualCollectPage() {
             >
               {memberships.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.plan_name} ({m.member_label}){m.is_default_for_store ? ' · Default' : ''}
+                  {m.plan_name} ({m.member_label}){m.is_default_for_store ? t(' · Default') : ''}
                 </option>
               ))}
             </select>
@@ -124,7 +126,7 @@ export function ManualCollectPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-[12px] font-medium text-slate-600 dark:text-slate-300">
-              Amount (INR)
+              {t('Amount (INR)')}
             </label>
             <input
               type="number"
@@ -139,7 +141,7 @@ export function ManualCollectPage() {
           </div>
           <div>
             <label className="mb-1.5 block text-[12px] font-medium text-slate-600 dark:text-slate-300">
-              Collection Date
+              {t('Collection Date')}
             </label>
             <input
               type="date"
@@ -153,7 +155,7 @@ export function ManualCollectPage() {
 
         <div>
           <label className="mb-1.5 block text-[12px] font-medium text-slate-600 dark:text-slate-300">
-            Payment Method
+            {t('Payment Method')}
           </label>
           <div className="grid grid-cols-3 gap-2">
             {(['cash', 'upi', 'bank'] as const).map((m) => (
@@ -167,7 +169,7 @@ export function ManualCollectPage() {
                     : 'border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
                 }`}
               >
-                {m}
+                {t(m)}
               </button>
             ))}
           </div>
@@ -175,13 +177,13 @@ export function ManualCollectPage() {
 
         <div>
           <label className="mb-1.5 block text-[12px] font-medium text-slate-600 dark:text-slate-300">
-            Remarks (optional)
+            {t('Remarks (optional)')}
           </label>
           <input
             type="text"
             value={remarks}
             onChange={(e) => setRemarks(e.target.value)}
-            placeholder="Receipt note..."
+            placeholder={t("Receipt note...")}
             className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-[14px] text-slate-900 dark:border-white/15 dark:bg-slate-900 dark:text-white"
           />
         </div>
@@ -192,7 +194,7 @@ export function ManualCollectPage() {
           className="pressable flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 py-3 text-[14px] font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900"
         >
           <CheckCircle2 className="h-4 w-4" />
-          {saving ? 'Saving...' : 'Record Collection'}
+          {saving ? t('Saving...') : t('Record Collection')}
         </button>
       </form>
     </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from '../language';
 import { memo } from 'react';
 import { AudioLines } from 'lucide-react';
 
@@ -14,6 +15,7 @@ export const LiveTranscript = memo(function LiveTranscript({
   pendingText,
   isRecording,
 }: LiveTranscriptProps) {
+  const t = useTranslation();
   const hasContent = Boolean(finalTranscript || partialTranscript || pendingText);
 
   return (
@@ -21,11 +23,11 @@ export const LiveTranscript = memo(function LiveTranscript({
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.04em] text-slate-500 uppercase">
           <AudioLines className="h-3.5 w-3.5" />
-          Live Transcript
+          {t('Live Transcript')}
         </div>
         {pendingText && (
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-700">
-            Waiting: “{pendingText}”
+            {t('Waiting: “')}{pendingText}”
           </span>
         )}
       </div>
@@ -41,8 +43,8 @@ export const LiveTranscript = memo(function LiveTranscript({
         ) : (
           <span className="text-slate-400">
             {isRecording
-              ? 'Listening for store names and amounts...'
-              : 'Transcript will appear here live while you speak.'}
+              ? t('Listening for store names and amounts...')
+              : t('Transcript will appear here live while you speak.')}
           </span>
         )}
       </div>

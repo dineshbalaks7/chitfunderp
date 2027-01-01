@@ -1,3 +1,4 @@
+import { useTranslation } from '../language';
 import { useCallback, useEffect, useState } from 'react';
 import { Check, RotateCcw, X } from 'lucide-react';
 import { apiFetch } from '../api';
@@ -9,6 +10,7 @@ const fmtINR = (val: string) =>
   );
 
 export function CollectionsPage({ isAdmin }: { isAdmin: boolean }) {
+  const t = useTranslation();
   const [rows, setRows] = useState<CollectionRecord[]>([]);
   const [confirmedTotal, setConfirmedTotal] = useState('0.00');
   const [loading, setLoading] = useState(true);
@@ -50,7 +52,7 @@ export function CollectionsPage({ isAdmin }: { isAdmin: boolean }) {
       method: 'POST',
       body: JSON.stringify({
         collection_id: corrTarget.id,
-        request_type: corrAmount ? 'correct' : 'reverse',
+        request_type: corrAmount ? t('correct') : t('reverse'),
         proposed_amount: corrAmount ? Number(corrAmount) : null,
         reason: corrReason,
       }),
@@ -76,31 +78,31 @@ export function CollectionsPage({ isAdmin }: { isAdmin: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">
-            Collection History
+            {t('Collection History')}
           </h2>
           <p className="text-[13px] text-slate-500 dark:text-slate-400 tabular-nums">
-            Confirmed total: <strong className="text-slate-900 dark:text-white">{fmtINR(confirmedTotal)}</strong> · {total} records
+            {t('Confirmed total:')} <strong className="text-slate-900 dark:text-white">{fmtINR(confirmedTotal)}</strong> · {total} {t('records')}
           </p>
         </div>
       </div>
 
       {msg && (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-[13px] text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
-          {msg}
+          {t(msg)}
         </div>
       )}
 
       {isAdmin && pendingReqs.length > 0 && (
         <section className="glass-surface rounded-3xl border-amber-200/70 overflow-hidden">
           <div className="border-b border-amber-200/50 bg-amber-50/60 px-5 py-3 text-[13px] font-semibold text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-            Pending Correction / Reversal Approvals ({pendingReqs.length})
+            {t('Pending Correction / Reversal Approvals (')}{pendingReqs.length})
           </div>
           <ul className="divide-y divide-amber-100/60 dark:divide-white/5">
             {pendingReqs.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-[13px]">
                 <div>
                   <p className="font-medium text-slate-900 dark:text-white capitalize">
-                    {r.request_type} {r.proposed_amount ? `→ ${fmtINR(r.proposed_amount)}` : ''}
+                    {t(r.request_type)} {r.proposed_amount ? `→ ${fmtINR(r.proposed_amount)}` : ''}
                   </p>
                   <p className="text-[12px] text-slate-500 dark:text-slate-400">{r.reason}</p>
                 </div>
@@ -111,7 +113,7 @@ export function CollectionsPage({ isAdmin }: { isAdmin: boolean }) {
                     className="pressable inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3.5 py-1.5 text-[12px] font-semibold text-white"
                   >
                     <Check className="h-3.5 w-3.5" />
-                    Approve
+                    {t('Approve')}
                   </button>
                   <button
                     type="button"
@@ -119,7 +121,7 @@ export function CollectionsPage({ isAdmin }: { isAdmin: boolean }) {
                     className="pressable inline-flex items-center gap-1 rounded-full bg-slate-200 px-3.5 py-1.5 text-[12px] font-semibold text-slate-700 dark:bg-white/10 dark:text-slate-200"
                   >
                     <X className="h-3.5 w-3.5" />
-                    Reject
+                    {t('Reject')}
                   </button>
                 </div>
               </li>
@@ -130,21 +132,21 @@ export function CollectionsPage({ isAdmin }: { isAdmin: boolean }) {
 
       <section className="glass-surface rounded-3xl overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-sm text-slate-400">Loading collections...</div>
+          <div className="p-8 text-center text-sm text-slate-400">{t('Loading collections...')}</div>
         ) : rows.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-400">No collections recorded yet.</div>
+          <div className="p-8 text-center text-sm text-slate-400">{t('No collections recorded yet.')}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px]">
               <thead className="bg-slate-50/70 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:bg-white/5 dark:text-slate-400">
                 <tr>
-                  <th className="px-5 py-3">Date</th>
-                  <th className="px-5 py-3">Store</th>
-                  <th className="px-5 py-3">Collector</th>
-                  <th className="px-5 py-3">Source</th>
-                  <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3 text-right">Amount</th>
-                  <th className="px-5 py-3 text-right">Action</th>
+                  <th className="px-5 py-3">{t('Date')}</th>
+                  <th className="px-5 py-3">{t('Store')}</th>
+                  <th className="px-5 py-3">{t('Collector')}</th>
+                  <th className="px-5 py-3">{t('Source')}</th>
+                  <th className="px-5 py-3">{t('Status')}</th>
+                  <th className="px-5 py-3 text-right">{t('Amount')}</th>
+                  <th className="px-5 py-3 text-right">{t('Action')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/50 dark:divide-white/5">
@@ -164,7 +166,7 @@ export function CollectionsPage({ isAdmin }: { isAdmin: boolean }) {
                       </div>
                     </td>
                     <td className="px-5 py-3 text-slate-600 dark:text-slate-300">{c.agent_name}</td>
-                    <td className="px-5 py-3 capitalize text-slate-500 dark:text-slate-400">{c.source}</td>
+                    <td className="px-5 py-3 capitalize text-slate-500 dark:text-slate-400">{t(c.source)}</td>
                     <td className="px-5 py-3">
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
@@ -173,7 +175,7 @@ export function CollectionsPage({ isAdmin }: { isAdmin: boolean }) {
                             : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400'
                         }`}
                       >
-                        {c.status}
+                        {t(c.status)}
                       </span>
                     </td>
                     <td className="px-5 py-3 text-right font-semibold tabular-nums text-slate-900 dark:text-white">
@@ -190,7 +192,7 @@ export function CollectionsPage({ isAdmin }: { isAdmin: boolean }) {
                           className="pressable inline-flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-white dark:border-white/15 dark:text-slate-300"
                         >
                           <RotateCcw className="h-3 w-3" />
-                          Correct
+                          {t('Correct')}
                         </button>
                       )}
                     </td>
@@ -210,16 +212,16 @@ export function CollectionsPage({ isAdmin }: { isAdmin: boolean }) {
             onClick={() => setPage((p) => p - 1)}
             className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[12px] disabled:opacity-40 dark:border-white/15 dark:bg-white/10"
           >
-            Previous
+            {t('Previous')}
           </button>
-          <span className="text-[12px] text-slate-500 tabular-nums">Page {page}</span>
+          <span className="text-[12px] text-slate-500 tabular-nums">{t('Page')} {page}</span>
           <button
             type="button"
             disabled={page * 25 >= total}
             onClick={() => setPage((p) => p + 1)}
             className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[12px] disabled:opacity-40 dark:border-white/15 dark:bg-white/10"
           >
-            Next
+            {t('Next')}
           </button>
         </div>
       )}
@@ -229,19 +231,19 @@ export function CollectionsPage({ isAdmin }: { isAdmin: boolean }) {
           <form onSubmit={submitCorrection} className="glass-surface w-full max-w-md rounded-3xl p-6 space-y-3.5">
             <div className="flex items-center justify-between">
               <h3 className="text-[17px] font-semibold text-slate-900 dark:text-white">
-                Request Correction / Reversal
+                {t('Request Correction / Reversal')}
               </h3>
-              <button type="button" onClick={() => setCorrTarget(null)}>
+              <button type="button" aria-label={t('Close')} onClick={() => setCorrTarget(null)}>
                 <X className="h-4 w-4 text-slate-500" />
               </button>
             </div>
             <p className="text-[12px] text-slate-500">
-              Original: {corrTarget.store_name} · {fmtINR(corrTarget.amount)} ({corrTarget.collection_date})
+              {t('Original:')} {corrTarget.store_name} · {fmtINR(corrTarget.amount)} ({corrTarget.collection_date})
             </p>
             <input
               type="number"
               step="0.01"
-              placeholder="New amount (leave blank to reverse only)"
+              placeholder={t("New amount (leave blank to reverse only)")}
               value={corrAmount}
               onChange={(e) => setCorrAmount(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] tabular-nums dark:border-white/15 dark:bg-slate-900 dark:text-white"
@@ -249,7 +251,7 @@ export function CollectionsPage({ isAdmin }: { isAdmin: boolean }) {
             <textarea
               required
               rows={3}
-              placeholder="Reason for correction / reversal..."
+              placeholder={t("Reason for correction / reversal...")}
               value={corrReason}
               onChange={(e) => setCorrReason(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] dark:border-white/15 dark:bg-slate-900 dark:text-white"
@@ -258,7 +260,7 @@ export function CollectionsPage({ isAdmin }: { isAdmin: boolean }) {
               type="submit"
               className="pressable w-full rounded-full bg-slate-900 py-2.5 text-[14px] font-semibold text-white dark:bg-white dark:text-slate-900"
             >
-              Submit Request
+              {t('Submit Request')}
             </button>
           </form>
         </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from '../language';
 import { memo, useMemo, useState } from 'react';
 import { AlertCircle, Check, ChevronDown, Search, Sparkles, X } from 'lucide-react';
 import type { StoreInfo, UnknownCandidate, UnknownEntry } from '../types';
@@ -23,6 +24,7 @@ function SearchableCustomerPicker({
   selectedId: number;
   onSelect: (id: number) => void;
 }) {
+  const t = useTranslation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
@@ -43,6 +45,7 @@ function SearchableCustomerPicker({
             s.name.toLowerCase().includes(q) ||
             sec.includes(q) ||
             `group ${sec}`.includes(q) ||
+            `${t('Group')} ${sec}`.includes(q) ||
             s.aliases.some((a) => a.toLowerCase().includes(q))
           );
         })
@@ -57,7 +60,7 @@ function SearchableCustomerPicker({
       return [...top, ...rest];
     }
     return list;
-  }, [query, stores, storeSections, candidates, candidateIds]);
+  }, [query, stores, storeSections, candidates, candidateIds, t]);
 
   return (
     <div className="relative flex-1">
@@ -67,10 +70,10 @@ function SearchableCustomerPicker({
         className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-[13px] text-slate-900 focus:border-slate-400 focus:outline-none dark:border-white/15 dark:bg-slate-900 dark:text-white"
       >
         <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate font-medium">{selectedStore?.name ?? 'Select customer...'}</span>
+          <span className="truncate font-medium">{selectedStore?.name ?? t('Select customer...')}</span>
           {selectedSection && (
             <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
-              Group {selectedSection}
+              {t('Group')} {selectedSection}
             </span>
           )}
         </span>
@@ -86,7 +89,7 @@ function SearchableCustomerPicker({
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search name, alias, or group..."
+              placeholder={t("Search name, alias, or group...")}
               className="w-full bg-transparent text-[13px] text-slate-900 focus:outline-none dark:text-white"
             />
             {query && (
@@ -97,7 +100,7 @@ function SearchableCustomerPicker({
           </div>
           <ul className="max-h-56 overflow-y-auto py-1">
             {filtered.length === 0 ? (
-              <li className="px-3 py-3 text-center text-[12px] text-slate-400">No matching customers</li>
+              <li className="px-3 py-3 text-center text-[12px] text-slate-400">{t('No matching customers')}</li>
             ) : (
               filtered.map((s) => {
                 const sec = storeSections?.[s.id];
@@ -122,13 +125,13 @@ function SearchableCustomerPicker({
                         <span className="truncate">{s.name}</span>
                         {isSuggested && (
                           <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800 uppercase dark:bg-amber-500/20 dark:text-amber-300">
-                            Close
+                            {t('Close')}
                           </span>
                         )}
                       </span>
                       {sec && (
                         <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
-                          Group {sec}
+                          {t('Group')} {sec}
                         </span>
                       )}
                     </button>
@@ -150,6 +153,7 @@ export const UnknownReview = memo(function UnknownReview({
   onResolve,
   onDismiss,
 }: UnknownReviewProps) {
+  const t = useTranslation();
   const [selectedStore, setSelectedStore] = useState<Record<string, number>>({});
   const [enteredAmount, setEnteredAmount] = useState<Record<string, string>>({});
   const [learnFlags, setLearnFlags] = useState<Record<string, boolean>>({});
@@ -161,10 +165,10 @@ export const UnknownReview = memo(function UnknownReview({
       <div className="flex items-center justify-between rounded-t-[24px] border-b border-amber-200/60 bg-amber-50/50 px-5 py-3 dark:border-amber-500/20 dark:bg-amber-500/10">
         <div className="flex items-center gap-2 text-[13px] font-semibold text-amber-800 dark:text-amber-300">
           <AlertCircle className="h-4 w-4" />
-          Needs Review
+          {t('Needs Review')}
         </div>
         <span className="text-[12px] font-medium text-amber-700 dark:text-amber-300 tabular-nums">
-          {unknowns.length} {unknowns.length === 1 ? 'item' : 'items'}
+          {unknowns.length} {unknowns.length === 1 ? t('item') : t('items')}
         </span>
       </div>
 
@@ -195,7 +199,7 @@ export const UnknownReview = memo(function UnknownReview({
                   type="button"
                   onClick={() => onDismiss(unk.id)}
                   className="pressable flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 dark:hover:bg-white/10"
-                  aria-label="Dismiss unknown entry"
+                  aria-label={t("Dismiss unknown entry")}
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -205,7 +209,7 @@ export const UnknownReview = memo(function UnknownReview({
               {candidates.length > 0 && (
                 <div className="space-y-1">
                   <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    {isGroupConflict ? 'Select matching group:' : 'Closest matches:'}
+                    {isGroupConflict ? t('Select matching group:') : t('Closest matches:')}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {candidates.map((cand) => (
@@ -225,7 +229,7 @@ export const UnknownReview = memo(function UnknownReview({
                         <span>{cand.store_name}</span>
                         {cand.section && (
                           <span className="rounded-full bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                            Group {cand.section}
+                            {t('Group')} {cand.section}
                           </span>
                         )}
                       </button>
@@ -245,7 +249,7 @@ export const UnknownReview = memo(function UnknownReview({
                 <input
                   type="number"
                   min={1}
-                  placeholder="Amount"
+                  placeholder={t("Amount")}
                   value={amountStr}
                   onChange={(e) =>
                     setEnteredAmount((prev) => ({ ...prev, [unk.id]: e.target.value }))
@@ -263,7 +267,7 @@ export const UnknownReview = memo(function UnknownReview({
                   className="pressable inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 px-3.5 py-2 text-[13px] font-medium text-white dark:bg-white dark:text-slate-900"
                 >
                   <Check className="h-3.5 w-3.5" />
-                  Assign
+                  {t('Assign')}
                 </button>
               </div>
 
@@ -278,7 +282,7 @@ export const UnknownReview = memo(function UnknownReview({
                     className="rounded border-slate-300"
                   />
                   <Sparkles className="h-3 w-3 text-indigo-500" />
-                  Remember “{unk.spoken_name}” for future recordings
+                  {t('Remember “')}{unk.spoken_name}{t('” for future recordings')}
                 </label>
               )}
             </li>

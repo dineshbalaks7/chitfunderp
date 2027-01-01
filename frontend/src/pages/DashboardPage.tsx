@@ -1,3 +1,4 @@
+import { useTranslation } from '../language';
 import { useEffect, useState } from 'react';
 import { Mic, TrendingUp, Store as StoreIcon, Layers, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { apiFetch } from '../api';
@@ -40,6 +41,7 @@ const fmtINR = (val: string | number) =>
   }).format(Number(val) || 0);
 
 export function DashboardPage({ onOpenVoice }: { onOpenVoice: () => void }) {
+  const t = useTranslation();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +83,7 @@ export function DashboardPage({ onOpenVoice }: { onOpenVoice: () => void }) {
   if (error || !data) {
     return (
       <div className="glass-surface rounded-3xl p-6 text-center text-sm text-rose-600 dark:text-rose-400">
-        {error ?? 'Could not load dashboard metrics.'}
+        {t(error ?? 'Could not load dashboard metrics.')}
       </div>
     );
   }
@@ -94,10 +96,10 @@ export function DashboardPage({ onOpenVoice }: { onOpenVoice: () => void }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">
-            Today’s Overview
+            {t('Today’s Overview')}
           </h2>
           <p className="text-[13px] text-slate-500 dark:text-slate-400">
-            Live figures derived directly from PostgreSQL ledger records
+            {t('Live figures derived directly from PostgreSQL ledger records')}
           </p>
         </div>
         <button
@@ -106,37 +108,37 @@ export function DashboardPage({ onOpenVoice }: { onOpenVoice: () => void }) {
           className="pressable inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-[13px] font-semibold text-white shadow-sm hover:bg-slate-800 dark:bg-white dark:text-slate-900"
         >
           <Mic className="h-4 w-4" />
-          Quick Voice Collect
+          {t('Quick Voice Collect')}
         </button>
       </div>
 
       {/* Primary KPI Grid */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          label="Collected Today"
+          label={t('Collected Today')}
           value={fmtINR(data.kpis.todays_total)}
-          sub={`Expected today: ${fmtINR(data.kpis.expected_today)}`}
+          sub={t('Expected today: {0}', fmtINR(data.kpis.expected_today))}
           icon={TrendingUp}
           accent="text-emerald-600 bg-emerald-50 dark:bg-emerald-500/15 dark:text-emerald-400"
         />
         <KpiCard
-          label="Outstanding Ledger"
+          label={t('Outstanding Ledger')}
           value={fmtINR(data.kpis.outstanding_total)}
-          sub="Debits minus validated credits"
+          sub={t('Debits minus validated credits')}
           icon={AlertCircle}
           accent="text-amber-600 bg-amber-50 dark:bg-amber-500/15 dark:text-amber-400"
         />
         <KpiCard
-          label="Stores Progress"
+          label={t('Stores Progress')}
           value={`${data.kpis.stores_collected_today} / ${data.kpis.active_stores}`}
-          sub={`${data.kpis.stores_pending_today} pending today`}
+          sub={t('{0} pending today', data.kpis.stores_pending_today)}
           icon={StoreIcon}
           accent="text-sky-600 bg-sky-50 dark:bg-sky-500/15 dark:text-sky-400"
         />
         <KpiCard
-          label="Active Memberships"
+          label={t('Active Memberships')}
           value={String(data.kpis.active_memberships)}
-          sub="Enrolled across active chit plans"
+          sub={t('Enrolled across active chit plans')}
           icon={Layers}
           accent="text-indigo-600 bg-indigo-50 dark:bg-indigo-500/15 dark:text-indigo-400"
         />
@@ -147,9 +149,9 @@ export function DashboardPage({ onOpenVoice }: { onOpenVoice: () => void }) {
         <section className="glass-surface rounded-3xl p-5 lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">
-              7-Day Collection Trend
+              {t('7-Day Collection Trend')}
             </h3>
-            <span className="text-[12px] text-slate-500 dark:text-slate-400">Confirmed only</span>
+            <span className="text-[12px] text-slate-500 dark:text-slate-400">{t('Confirmed only')}</span>
           </div>
           <div className="flex h-44 items-end gap-2 sm:gap-3">
             {data.daily_trend.map((pt) => {
@@ -177,11 +179,11 @@ export function DashboardPage({ onOpenVoice }: { onOpenVoice: () => void }) {
         {/* Collector-wise performance */}
         <section className="glass-surface rounded-3xl p-5">
           <h3 className="mb-3 text-[15px] font-semibold text-slate-900 dark:text-white">
-            Collector Performance
+            {t('Collector Performance')}
           </h3>
           {data.collector_performance.length === 0 ? (
             <p className="py-8 text-center text-[13px] text-slate-400">
-              No collections recorded today yet.
+              {t('No collections recorded today yet.')}
             </p>
           ) : (
             <ul className="space-y-3">
@@ -195,7 +197,7 @@ export function DashboardPage({ onOpenVoice }: { onOpenVoice: () => void }) {
                       {row.agent_name}
                     </p>
                     <p className="text-[12px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      {row.entry_count} {row.entry_count === 1 ? 'entry' : 'entries'}
+                      {row.entry_count} {row.entry_count === 1 ? t('entry') : t('entries')}
                     </p>
                   </div>
                   <span className="text-[15px] font-semibold text-slate-900 dark:text-white tabular-nums">
@@ -212,24 +214,24 @@ export function DashboardPage({ onOpenVoice }: { onOpenVoice: () => void }) {
       <section className="glass-surface rounded-3xl overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-200/60 px-5 py-3.5 dark:border-white/10">
           <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">
-            Recent Transactions
+            {t('Recent Transactions')}
           </h3>
         </div>
         {data.recent_transactions.length === 0 ? (
           <div className="px-5 py-10 text-center text-[13px] text-slate-400">
-            No transactions yet. Use Quick Voice Collect or Manual Entry to record your first collection.
+            {t('No transactions yet. Use Quick Voice Collect or Manual Entry to record your first collection.')}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px]">
               <thead className="bg-slate-50/70 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:bg-white/5 dark:text-slate-400">
                 <tr>
-                  <th className="px-5 py-2.5">Store</th>
-                  <th className="px-5 py-2.5">Collector</th>
-                  <th className="px-5 py-2.5">Method</th>
-                  <th className="px-5 py-2.5">Source</th>
-                  <th className="px-5 py-2.5">Status</th>
-                  <th className="px-5 py-2.5 text-right">Amount</th>
+                  <th className="px-5 py-2.5">{t('Store')}</th>
+                  <th className="px-5 py-2.5">{t('Collector')}</th>
+                  <th className="px-5 py-2.5">{t('Method')}</th>
+                  <th className="px-5 py-2.5">{t('Source')}</th>
+                  <th className="px-5 py-2.5">{t('Status')}</th>
+                  <th className="px-5 py-2.5 text-right">{t('Amount')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/50 dark:divide-white/5">
@@ -249,10 +251,10 @@ export function DashboardPage({ onOpenVoice }: { onOpenVoice: () => void }) {
                       {tx.agent_name}
                     </td>
                     <td className="px-5 py-3 uppercase text-slate-500 dark:text-slate-400">
-                      {tx.payment_method}
+                      {t(tx.payment_method)}
                     </td>
                     <td className="px-5 py-3 capitalize text-slate-500 dark:text-slate-400">
-                      {tx.source}
+                      {t(tx.source)}
                     </td>
                     <td className="px-5 py-3">
                       <span
@@ -263,7 +265,7 @@ export function DashboardPage({ onOpenVoice }: { onOpenVoice: () => void }) {
                         }`}
                       >
                         <CheckCircle2 className="h-3 w-3" />
-                        {tx.status}
+                        {t(tx.status)}
                       </span>
                     </td>
                     <td className="px-5 py-3 text-right font-semibold text-slate-900 dark:text-white tabular-nums">

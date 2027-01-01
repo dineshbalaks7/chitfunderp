@@ -1,9 +1,11 @@
+import { useTranslation } from '../language';
 import { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
 import { apiFetch } from '../api';
 import type { AuthUser } from '../types';
 
 export function SettingsPage() {
+  const t = useTranslation();
   const [users, setUsers] = useState<AuthUser[]>([]);
   const [brandName, setBrandName] = useState('Sivalingam Chit Funds');
   const [backdateDays, setBackdateDays] = useState(0);
@@ -48,16 +50,16 @@ export function SettingsPage() {
     <div className="space-y-5">
       <div>
         <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">
-          Organization Settings & Audit
+          {t('Organization Settings & Audit')}
         </h2>
         <p className="text-[13px] text-slate-500 dark:text-slate-400">
-          Administrator controls for privacy, backdating rules, users, and audit logs.
+          {t('Administrator controls for privacy, backdating rules, users, and audit logs.')}
         </p>
       </div>
 
       {msg && (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-[13px] text-emerald-800">
-          {msg}
+          {t(msg)}
         </div>
       )}
 
@@ -65,7 +67,7 @@ export function SettingsPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-[12px] font-medium text-slate-600 dark:text-slate-300">
-              Brand Name
+              {t('Brand Name')}
             </label>
             <input
               value={brandName}
@@ -75,7 +77,7 @@ export function SettingsPage() {
           </div>
           <div>
             <label className="mb-1 block text-[12px] font-medium text-slate-600 dark:text-slate-300">
-              Agent Backdated Days Limit
+              {t('Agent Backdated Days Limit')}
             </label>
             <input
               type="number"
@@ -88,7 +90,7 @@ export function SettingsPage() {
           </div>
           <div>
             <label className="mb-1 block text-[12px] font-medium text-slate-600 dark:text-slate-300">
-              Transcript Retention (days)
+              {t('Transcript Retention (days)')}
             </label>
             <input
               type="number"
@@ -107,7 +109,7 @@ export function SettingsPage() {
               checked={requireAlloc}
               onChange={(e) => setRequireAlloc(e.target.checked)}
             />
-            Require membership allocation when a store has multiple plans
+            {t('Require membership allocation when a store has multiple plans')}
           </label>
           <label className="flex items-center gap-2">
             <input
@@ -115,7 +117,7 @@ export function SettingsPage() {
               checked={retainAudio}
               onChange={(e) => setRetainAudio(e.target.checked)}
             />
-            Retain raw audio (off by default)
+            {t('Retain raw audio (off by default)')}
           </label>
         </div>
         <button
@@ -123,13 +125,13 @@ export function SettingsPage() {
           className="pressable inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-[13px] font-semibold text-white dark:bg-white dark:text-slate-900"
         >
           <Save className="h-4 w-4" />
-          Save Settings
+          {t('Save Settings')}
         </button>
       </form>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="glass-surface rounded-3xl p-5">
-          <h3 className="mb-3 text-[15px] font-semibold text-slate-900 dark:text-white">Users</h3>
+          <h3 className="mb-3 text-[15px] font-semibold text-slate-900 dark:text-white">{t('Users')}</h3>
           <ul className="divide-y divide-slate-200/50 text-[13px] dark:divide-white/5">
             {users.map((u) => (
               <li key={u.id} className="flex items-center justify-between py-2.5">
@@ -138,7 +140,7 @@ export function SettingsPage() {
                   <p className="text-[12px] text-slate-500">{u.email}</p>
                 </div>
                 <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-slate-700 dark:bg-white/10 dark:text-slate-200">
-                  {u.role}
+                  {t(u.role)}
                 </span>
               </li>
             ))}
@@ -146,11 +148,11 @@ export function SettingsPage() {
         </section>
 
         <section className="glass-surface rounded-3xl p-5">
-          <h3 className="mb-3 text-[15px] font-semibold text-slate-900 dark:text-white">Recent Audit Activity</h3>
+          <h3 className="mb-3 text-[15px] font-semibold text-slate-900 dark:text-white">{t('Recent Audit Activity')}</h3>
           <ul className="divide-y divide-slate-200/50 text-[12px] dark:divide-white/5">
             {logs.map((l) => (
               <li key={l.id} className="flex items-center justify-between py-2">
-                <span className="font-medium text-slate-800 dark:text-slate-200">{l.action}</span>
+                <span className="font-medium text-slate-800 dark:text-slate-200">{t(l.action)}</span>
                 <span className="text-slate-400 tabular-nums">{l.created_at.slice(0, 19).replace('T', ' ')}</span>
               </li>
             ))}

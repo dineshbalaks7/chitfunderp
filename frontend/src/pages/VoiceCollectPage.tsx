@@ -1,3 +1,4 @@
+import { useTranslation } from '../language';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Play, Trash2, X } from 'lucide-react';
 import { apiFetch, getToken } from '../api';
@@ -24,7 +25,14 @@ const formatINR = (amount: number) =>
     maximumFractionDigits: 2,
   }).format(amount);
 
-export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () => void }) {
+export function VoiceCollectPage({
+  agentName,
+  onBatchConfirmed,
+}: {
+  agentName: string;
+  onBatchConfirmed?: () => void;
+}) {
+  const t = useTranslation();
   const [connectionState, setConnectionState] = useState<ConnectionState>('connecting');
   const [sarvamConfigured, setSarvamConfigured] = useState(false);
   const [sarvamStatus, setSarvamStatus] = useState<SarvamStatusState>('idle');
@@ -44,7 +52,12 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
   const [pendingText, setPendingText] = useState('');
 
   const [saving, setSaving] = useState(false);
-  const [banner, setBanner] = useState<{ kind: 'success' | 'error'; text: string; details?: string[] } | null>(null);
+  const [banner, setBanner] = useState<{
+    kind: 'success' | 'error';
+    text: string;
+    details?: string[];
+    addedBy?: string;
+  } | null>(null);
   const [idempKey, setIdempKey] = useState(() => `voice_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
 
   const wsRef = useRef<WebSocket | null>(null);
@@ -82,17 +95,16 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
       ws.binaryType = 'arraybuffer';
       wsRef.current = ws;
 
-      ws.onopen = () => setConnectionState('connected');
       ws.onclose = () => {
+        if (cancelled || wsRef.current !== ws) return;
         wsRef.current = null;
-        if (cancelled) {
-          setConnectionState('disconnected');
-          return;
-        }
+        cleanupAudio();
+        setIsRecording(false);
         setConnectionState('reconnecting');
         reconnectTimer = window.setTimeout(connect, 1500);
       };
       ws.onmessage = (event) => {
+        if (cancelled || wsRef.current !== ws) return;
         if (typeof event.data !== 'string') return;
         let msg: any;
         try {
@@ -102,6 +114,10 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
         }
 
         if (msg.type === 'session_state') {
+          setConnectionState('connected');
+          setBanner((current) =>
+            current?.text === 'Voice WebSocket is not connected yet.' ? null : current,
+          );
           setSarvamConfigured(Boolean(msg.sarvam_configured));
           setStores(msg.stores ?? []);
         } else if (msg.type === 'erp_stores_meta') {
@@ -153,6 +169,7 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
       if (reconnectTimer !== null) clearTimeout(reconnectTimer);
       cleanupAudio();
       wsRef.current?.close();
+      wsRef.current = null;
     };
   }, [cleanupAudio]);
 
@@ -179,10 +196,15 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
           autoGainControl: true,
         },
       });
+      if (wsRef.current !== ws || ws.readyState !== WebSocket.OPEN) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       mediaStreamRef.current = stream;
       const ctx = new AudioContext();
       audioCtxRef.current = ctx;
       if (ctx.state === 'suspended') await ctx.resume();
+      if (wsRef.current !== ws || ws.readyState !== WebSocket.OPEN) return;
 
       const source = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
@@ -264,6 +286,7 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
 
       setBanner({
         kind: 'success',
+        addedBy: agentName,
         text: `Saved ${res.entry_count} collections totaling ${formatINR(Number(res.total_amount))} to PostgreSQL ledger.`,
       });
       setEntries([]);
@@ -303,19 +326,20 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">
-            Continuous Voice Collection
+            {t('Continuous Voice Collection')}
           </h2>
           <p className="text-[13px] text-slate-500 dark:text-slate-400">
-            DB-backed stores ({stores.length} authorized) · Status: {connectionState}
+            {t('DB-backed stores (')}{stores.length} {t('authorized) · Status:')} {t(connectionState)}
           </p>
         </div>
         <button
           type="button"
           onClick={() => simulatePhrase('AK 500 Muthu 200 Arun 400 Raja 1000')}
+        disabled={connectionState !== 'connected'}
           className="pressable inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/80 px-3.5 py-2 text-[12px] font-medium text-slate-700 dark:border-white/10 dark:bg-white/10 dark:text-slate-200"
         >
           <Play className="h-3 w-3 fill-current" />
-          Simulate
+          {t('Simulate')}
         </button>
       </div>
 
@@ -329,16 +353,19 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
         >
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="font-medium">{banner.text}</p>
+              <p className="font-medium">{t(banner.text)}</p>
+              {banner.addedBy && (
+                <p className="mt-1">{t('Added by')} {banner.addedBy}</p>
+              )}
               {banner.details && (
                 <ul className="mt-1 list-disc pl-5 text-[12px]">
                   {banner.details.map((d, i) => (
-                    <li key={i}>{d}</li>
+                    <li key={i}>{t(d)}</li>
                   ))}
                 </ul>
               )}
             </div>
-            <button type="button" onClick={() => setBanner(null)} className="p-0.5">
+            <button type="button" aria-label={t('Close')} onClick={() => setBanner(null)} className="p-0.5">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -346,6 +373,7 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
       )}
 
       <MicControl
+        ready={connectionState === 'connected'}
         isRecording={isRecording}
         recordingSeconds={recordingSeconds}
         waveformBars={waveformBars}
@@ -367,14 +395,14 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-              Session Draft Total
+              {t('Session Draft Total')}
             </p>
             <div className="mt-0.5 flex items-baseline gap-2.5">
               <span className="text-[30px] font-semibold tracking-[-0.03em] text-slate-950 dark:text-white tabular-nums">
                 {formatINR(totalAmount)}
               </span>
               <span className="text-[13px] text-slate-500 dark:text-slate-400 tabular-nums">
-                {entries.length} entries
+                {entries.length} {t('entries')}
               </span>
             </div>
           </div>
@@ -392,7 +420,7 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
               className="pressable inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-medium text-slate-700 disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-slate-200"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Clear
+              {t('Clear')}
             </button>
             <button
               type="button"
@@ -401,7 +429,7 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
               className="pressable inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-5 py-2.5 text-[13px] font-semibold text-white shadow-sm hover:bg-emerald-500 disabled:opacity-45"
             >
               <CheckCircle2 className="h-4 w-4" />
-              {saving ? 'Saving...' : 'Confirm & Save Batch'}
+              {saving ? t('Saving...') : t('Confirm & Save Batch')}
             </button>
           </div>
         </div>
@@ -411,7 +439,7 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
       {entries.some((e) => storeMetaMap[e.store_id]?.requires_allocation) && (
         <section className="glass-surface rounded-2xl border-amber-200/70 p-4 space-y-2">
           <p className="text-[12px] font-semibold text-amber-800 dark:text-amber-300">
-            Select Chit Membership Allocation
+            {t('Select Chit Membership Allocation')}
           </p>
           {entries
             .filter((e) => storeMetaMap[e.store_id]?.requires_allocation)
@@ -427,7 +455,7 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
                   }
                   className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[13px] dark:border-white/15 dark:bg-slate-900 dark:text-white"
                 >
-                  <option value="">Choose membership...</option>
+                  <option value="">{t('Choose membership...')}</option>
                   {storeMetaMap[e.store_id].memberships.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.plan_name} ({m.member_label})
@@ -440,6 +468,7 @@ export function VoiceCollectPage({ onBatchConfirmed }: { onBatchConfirmed?: () =
       )}
 
       <TransactionList
+        agentName={agentName}
         entries={entries}
         stores={stores}
         defaultSections={Object.fromEntries(
