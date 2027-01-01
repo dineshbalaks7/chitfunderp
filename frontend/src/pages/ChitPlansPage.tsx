@@ -279,27 +279,6 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                 </div>
               )}
 
-              <div className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-100/70 p-3 text-center dark:bg-white/5">
-                <div>
-                  <p className="text-[10px] font-semibold text-slate-500 uppercase">Chit Value</p>
-                  <p className="mt-0.5 text-[13px] font-semibold text-slate-900 dark:text-white tabular-nums">
-                    {fmtINR(p.chit_value)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-semibold text-slate-500 uppercase">Collected</p>
-                  <p className="mt-0.5 text-[13px] font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                    {fmtINR(p.collected_amount)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-semibold text-slate-500 uppercase">Remaining</p>
-                  <p className="mt-0.5 text-[13px] font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
-                    {fmtINR(p.remaining_amount)}
-                  </p>
-                </div>
-              </div>
-
               {isAdmin && (
                 <button
                   type="button"
