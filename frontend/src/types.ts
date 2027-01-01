@@ -60,6 +60,8 @@ export interface ChitPlan {
   name: string;
   chit_value: string;
   installment_amount: string;
+  non_prized_monthly_due: string;
+  prized_monthly_due: string;
   collection_frequency: string;
   duration_count: number;
   start_date: string;
@@ -69,6 +71,29 @@ export interface ChitPlan {
   expected_amount: string;
   collected_amount: string;
   remaining_amount: string;
+}
+
+export interface ChitMembership {
+  id: string;
+  plan_id: string;
+  plan_name: string;
+  store_id: string;
+  store_name: string;
+  store_section?: string | null;
+  member_label: string;
+  status: string;
+  has_withdrawn: boolean;
+  withdrawn_date?: string | null;
+  monthly_target: string;
+  paid_this_month: string;
+  remaining_this_month: string;
+  month_status: 'fulfilled' | 'partial' | 'pending';
+  is_default_for_store: boolean;
+  installment_amount: string;
+  expected_amount: string;
+  collected_amount: string;
+  remaining_amount: string;
+  joined_at: string;
 }
 
 export interface CollectionRecord {

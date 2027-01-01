@@ -1,27 +1,31 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { CheckCircle2, Plus, X } from 'lucide-react';
 import { apiFetch } from '../api';
-import type { ChitPlan, ErpStore } from '../types';
+import type { ChitMembership, ChitPlan, ErpStore } from '../types';
 
-const fmtINR = (val: string) =>
-  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(
+const fmtINR = (val: string | number) =>
+  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(
     Number(val) || 0,
   );
 
 export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
   const [plans, setPlans] = useState<ChitPlan[]>([]);
+  const [memberships, setMemberships] = useState<ChitMembership[]>([]);
   const [stores, setStores] = useState<ErpStore[]>([]);
+  const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [enrollPlan, setEnrollPlan] = useState<ChitPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Create plan form
+  // Create plan form (defaults match ₹1,00,000 chit -> ₹200/day, ₹5,000 non-taken, ₹6,000 withdrawn)
   const [name, setName] = useState('');
-  const [chitValue, setChitValue] = useState('50000');
-  const [installment, setInstallment] = useState('500');
+  const [chitValue, setChitValue] = useState('100000');
+  const [installment, setInstallment] = useState('200');
+  const [nonPrizedMonthly, setNonPrizedMonthly] = useState('5000');
+  const [prizedMonthly, setPrizedMonthly] = useState('6000');
   const [frequency, setFrequency] = useState('daily');
-  const [duration, setDuration] = useState('100');
+  const [duration, setDuration] = useState('20');
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   // Enroll form
@@ -34,16 +38,18 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
     setLoading(true);
     Promise.all([
       apiFetch<{ plans: ChitPlan[] }>('/api/chits/plans'),
+      apiFetch<{ memberships: ChitMembership[] }>(`/api/chits/memberships?month=${selectedMonth}`),
       apiFetch<{ stores: ErpStore[] }>('/api/stores'),
     ])
-      .then(([pRes, sRes]) => {
+      .then(([pRes, mRes, sRes]) => {
         setPlans(pRes.plans);
+        setMemberships(mRes.memberships);
         setStores(sRes.stores);
         if (sRes.stores[0] && !enrollStoreId) setEnrollStoreId(sRes.stores[0].id);
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
-  }, [enrollStoreId]);
+  }, [enrollStoreId, selectedMonth]);
 
   useEffect(() => {
     load();
@@ -59,6 +65,8 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
           name,
           chit_value: Number(chitValue),
           installment_amount: Number(installment),
+          non_prized_monthly_due: Number(nonPrizedMonthly) || 0,
+          prized_monthly_due: Number(prizedMonthly) || 0,
           collection_frequency: frequency,
           duration_count: Number(duration),
           start_date: startDate,
@@ -94,15 +102,47 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
     }
   };
 
+  const toggleWithdrawn = async (mem: ChitMembership) => {
+    setError(null);
+    try {
+      const next = !mem.has_withdrawn;
+      const res = await apiFetch<{ membership: { monthly_target: string; withdrawn_date?: string | null } }>(
+        `/api/chits/memberships/${mem.id}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ has_withdrawn: next }),
+        },
+      );
+      setMemberships((prev) =>
+        prev.map((m) => {
+          if (m.id !== mem.id) return m;
+          const target = Number(res.membership.monthly_target);
+          const paid = Number(m.paid_this_month);
+          const rem = Math.max(0, target - paid);
+          return {
+            ...m,
+            has_withdrawn: next,
+            withdrawn_date: res.membership.withdrawn_date ?? null,
+            monthly_target: String(target),
+            remaining_this_month: String(rem),
+            month_status: target > 0 && rem <= 0 ? 'fulfilled' : paid > 0 ? 'partial' : 'pending',
+          };
+        }),
+      );
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-slate-900 dark:text-white">
-            Chit Plans
+            Chit Plans & Monthly Targets
           </h2>
           <p className="text-[13px] text-slate-500 dark:text-slate-400">
-            Configure daily, weekly, or monthly chit plans and store enrollments.
+            Customers pay any daily amount (₹100 / ₹200 / etc.) toward their monthly target (non-taken vs withdrawn).
           </p>
         </div>
         {isAdmin && (
@@ -139,12 +179,31 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                     {p.name}
                   </h3>
                   <p className="text-[12px] text-slate-500 dark:text-slate-400 capitalize">
-                    {p.collection_frequency} · {p.duration_count} installments · {p.member_count} members
+                    {p.collection_frequency} · {fmtINR(p.installment_amount)}/day typical · {p.member_count} members
                   </p>
                 </div>
                 <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
-                  {fmtINR(p.installment_amount)} / inst.
+                  {fmtINR(p.chit_value)}
                 </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-[12px]">
+                <div className="rounded-2xl bg-sky-50/80 px-3 py-2 dark:bg-sky-500/10">
+                  <p className="text-[10px] font-semibold text-sky-700 uppercase dark:text-sky-300">
+                    Not Taken / Month
+                  </p>
+                  <p className="mt-0.5 text-[14px] font-semibold text-sky-900 dark:text-sky-200 tabular-nums">
+                    {fmtINR(p.non_prized_monthly_due)}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-amber-50/80 px-3 py-2 dark:bg-amber-500/10">
+                  <p className="text-[10px] font-semibold text-amber-700 uppercase dark:text-amber-300">
+                    Withdrawn / Month
+                  </p>
+                  <p className="mt-0.5 text-[14px] font-semibold text-amber-900 dark:text-amber-200 tabular-nums">
+                    {fmtINR(p.prized_monthly_due)}
+                  </p>
+                </div>
               </div>
 
               <div className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-100/70 p-3 text-center dark:bg-white/5">
@@ -174,13 +233,130 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                   onClick={() => setEnrollPlan(p)}
                   className="pressable w-full rounded-full border border-slate-200 bg-white/80 py-2 text-[13px] font-medium text-slate-800 hover:bg-white dark:border-white/15 dark:bg-white/10 dark:text-white"
                 >
-                  Enroll Store Membership
+                  Enroll Customer Membership
                 </button>
               )}
             </div>
           ))}
         </div>
       )}
+
+      {/* Monthly Fulfillment Tracker */}
+      <section className="glass-surface rounded-3xl overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/60 px-5 py-3.5 dark:border-white/10">
+          <div>
+            <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">
+              Monthly Fulfillment Tracker
+            </h3>
+            <p className="text-[12px] text-slate-500 dark:text-slate-400">
+              All daily payments in the selected month count toward the member’s target.
+            </p>
+          </div>
+          <input
+            type="month"
+            value={selectedMonth}
+            onChange={(e) => setSelectedMonth(e.target.value)}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[13px] text-slate-900 dark:border-white/15 dark:bg-slate-900 dark:text-white"
+          />
+        </div>
+
+        {memberships.length === 0 ? (
+          <div className="p-8 text-center text-sm text-slate-400">No enrolled members yet.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[13px]">
+              <thead className="bg-slate-50/70 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:bg-white/5 dark:text-slate-400">
+                <tr>
+                  <th className="px-5 py-3">Customer</th>
+                  <th className="px-5 py-3">Plan</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3">Monthly Progress</th>
+                  <th className="px-5 py-3 text-right">Remaining</th>
+                  {isAdmin && <th className="px-5 py-3 text-right">Action</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200/50 dark:divide-white/5">
+                {memberships.map((m) => {
+                  const target = Number(m.monthly_target) || 0;
+                  const paid = Number(m.paid_this_month) || 0;
+                  const pct = target > 0 ? Math.min(100, Math.round((paid / target) * 100)) : 0;
+                  return (
+                    <tr key={m.id} className="hover:bg-white/40 dark:hover:bg-white/5">
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-slate-900 dark:text-white">
+                            {m.store_name}
+                          </span>
+                          {m.store_section && (
+                            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+                              Group {m.store_section}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 text-slate-600 dark:text-slate-300">{m.plan_name}</td>
+                      <td className="px-5 py-3">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            m.has_withdrawn
+                              ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
+                              : 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'
+                          }`}
+                        >
+                          {m.has_withdrawn ? 'Withdrawn (Prized)' : 'Not Taken'}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 min-w-[180px]">
+                        <div className="flex items-center justify-between text-[12px] tabular-nums mb-1">
+                          <span className="font-medium text-slate-800 dark:text-slate-200">
+                            {fmtINR(paid)} / {fmtINR(target)}
+                          </span>
+                          <span className="text-slate-500">{pct}%</span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              m.month_status === 'fulfilled'
+                                ? 'bg-emerald-500'
+                                : m.month_status === 'partial'
+                                  ? 'bg-sky-500'
+                                  : 'bg-slate-400'
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 text-right font-semibold tabular-nums">
+                        {m.month_status === 'fulfilled' ? (
+                          <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Fulfilled
+                          </span>
+                        ) : (
+                          <span className="text-slate-900 dark:text-white">
+                            {fmtINR(m.remaining_this_month)}
+                          </span>
+                        )}
+                      </td>
+                      {isAdmin && (
+                        <td className="px-5 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => toggleWithdrawn(m)}
+                            className="pressable rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/10 dark:text-slate-200"
+                          >
+                            {m.has_withdrawn ? 'Set Not Taken' : 'Mark Withdrawn'}
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
@@ -193,28 +369,56 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
             </div>
             <input
               required
-              placeholder="Plan Name (e.g. Daily 100000 Plan)"
+              placeholder="Plan Name (e.g. Daily ₹1,00,000 Chit)"
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] dark:border-white/15 dark:bg-slate-900 dark:text-white"
             />
             <div className="grid grid-cols-2 gap-2">
-              <input
-                required
-                type="number"
-                placeholder="Chit Value"
-                value={chitValue}
-                onChange={(e) => setChitValue(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] tabular-nums dark:border-white/15 dark:bg-slate-900 dark:text-white"
-              />
-              <input
-                required
-                type="number"
-                placeholder="Installment Amount"
-                value={installment}
-                onChange={(e) => setInstallment(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] tabular-nums dark:border-white/15 dark:bg-slate-900 dark:text-white"
-              />
+              <label className="text-[11px] text-slate-500">
+                Chit Value (₹)
+                <input
+                  required
+                  type="number"
+                  value={chitValue}
+                  onChange={(e) => setChitValue(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] tabular-nums dark:border-white/15 dark:bg-slate-900 dark:text-white"
+                />
+              </label>
+              <label className="text-[11px] text-slate-500">
+                Typical Daily (₹100/200)
+                <input
+                  required
+                  type="number"
+                  value={installment}
+                  onChange={(e) => setInstallment(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] tabular-nums dark:border-white/15 dark:bg-slate-900 dark:text-white"
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="text-[11px] text-sky-700 dark:text-sky-300">
+                Not Taken Monthly Due (₹)
+                <input
+                  required
+                  type="number"
+                  min={0}
+                  value={nonPrizedMonthly}
+                  onChange={(e) => setNonPrizedMonthly(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] tabular-nums dark:border-white/15 dark:bg-slate-900 dark:text-white"
+                />
+              </label>
+              <label className="text-[11px] text-amber-700 dark:text-amber-300">
+                Withdrawn Monthly Due (₹)
+                <input
+                  required
+                  type="number"
+                  min={0}
+                  value={prizedMonthly}
+                  onChange={(e) => setPrizedMonthly(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] tabular-nums dark:border-white/15 dark:bg-slate-900 dark:text-white"
+                />
+              </label>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <select
@@ -229,10 +433,10 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
               <input
                 required
                 type="number"
-                placeholder="Duration"
+                placeholder="Duration (months/count)"
                 value={duration}
                 onChange={(e) => setDuration(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] tabular-nums dark:border-white/15 dark:bg-slate-900 dark:text-white"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[14px] tabular-nums dark:border-white/15 dark:bg-slate-900 dark:text-white"
               />
             </div>
             <input
@@ -270,7 +474,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
             >
               {stores.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.store_code} — {s.name}
+                  {s.store_code} — {s.name} {s.section ? `(Group ${s.section})` : ''}
                 </option>
               ))}
             </select>
@@ -300,7 +504,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
               type="submit"
               className="pressable w-full rounded-full bg-slate-900 py-2.5 text-[14px] font-semibold text-white dark:bg-white dark:text-slate-900"
             >
-              Enroll Store
+              Enroll Customer
             </button>
           </form>
         </div>

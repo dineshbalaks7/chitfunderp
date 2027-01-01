@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import calendar
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -17,6 +18,7 @@ from app.database import get_db
 from app.db_models import (
     ChitMembership,
     ChitPlan,
+    Collection,
     InstallmentSchedule,
     LedgerEntry,
     Store,
@@ -32,9 +34,35 @@ class CreatePlanRequest(BaseModel):
     name: str = Field(min_length=2, max_length=160)
     chit_value: Decimal = Field(gt=0)
     installment_amount: Decimal = Field(gt=0)
+    non_prized_monthly_due: Decimal = Field(default=Decimal("0.00"), ge=0)
+    prized_monthly_due: Decimal = Field(default=Decimal("0.00"), ge=0)
     collection_frequency: str = "daily"  # daily | weekly | monthly
     duration_count: int = Field(gt=0, le=1000)
     start_date: date
+
+
+class UpdateMembershipRequest(BaseModel):
+    has_withdrawn: Optional[bool] = None
+    withdrawn_date: Optional[date] = None
+    withdrawn_amount: Optional[Decimal] = Field(default=None, ge=0)
+    monthly_due_override: Optional[Decimal] = Field(default=None, ge=0)
+    status: Optional[str] = None
+    is_default_for_store: Optional[bool] = None
+
+
+def _month_bounds(month_str: Optional[str]) -> tuple[str, date, date]:
+    today = date.today()
+    if month_str and len(month_str) == 7 and month_str[4] == "-":
+        try:
+            year = int(month_str[:4])
+            month = int(month_str[5:7])
+            if 1 <= month <= 12:
+                last_day = calendar.monthrange(year, month)[1]
+                return f"{year:04d}-{month:02d}", date(year, month, 1), date(year, month, last_day)
+        except ValueError:
+            pass
+    last_day = calendar.monthrange(today.year, today.month)[1]
+    return f"{today.year:04d}-{today.month:02d}", date(today.year, today.month, 1), date(today.year, today.month, last_day)
 
 
 class EnrollMemberRequest(BaseModel):
@@ -121,6 +149,8 @@ def list_plans(
                 "name": p.name,
                 "chit_value": str(p.chit_value),
                 "installment_amount": str(p.installment_amount),
+                "non_prized_monthly_due": str(to_money(p.non_prized_monthly_due or 0)),
+                "prized_monthly_due": str(to_money(p.prized_monthly_due or 0)),
                 "collection_frequency": p.collection_frequency,
                 "duration_count": p.duration_count,
                 "start_date": p.start_date.isoformat(),
@@ -159,6 +189,8 @@ def create_plan(
         name=body.name.strip(),
         chit_value=to_money(body.chit_value),
         installment_amount=to_money(body.installment_amount),
+        non_prized_monthly_due=to_money(body.non_prized_monthly_due),
+        prized_monthly_due=to_money(body.prized_monthly_due),
         collection_frequency=freq,
         duration_count=body.duration_count,
         start_date=body.start_date,
@@ -195,9 +227,11 @@ def create_plan(
 def list_memberships(
     store_id: Optional[uuid.UUID] = None,
     plan_id: Optional[uuid.UUID] = None,
+    month: Optional[str] = Query(default=None),  # YYYY-MM
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
+    month_label, month_start, month_end = _month_bounds(month)
     stmt = select(ChitMembership).where(
         ChitMembership.organization_id == current_user.organization_id
     )
@@ -207,7 +241,7 @@ def list_memberships(
         stmt = stmt.where(ChitMembership.chit_plan_id == plan_id)
     rows = db.scalars(stmt.order_by(ChitMembership.created_at.desc())).all()
     if not rows:
-        return {"memberships": []}
+        return {"month": month_label, "memberships": []}
 
     mem_ids = [m.id for m in rows]
     bal_rows = db.execute(
@@ -242,9 +276,40 @@ def list_memberships(
         else:
             b["credits"] += amt
 
+    # Batched monthly confirmed payments per membership (any day of the selected month)
+    month_rows = db.execute(
+        select(Collection.membership_id, func.coalesce(func.sum(Collection.amount), 0))
+        .where(
+            Collection.organization_id == current_user.organization_id,
+            Collection.membership_id.in_(mem_ids),
+            Collection.status == "confirmed",
+            Collection.collection_date >= month_start,
+            Collection.collection_date <= month_end,
+        )
+        .group_by(Collection.membership_id)
+    ).all()
+    month_paid_map = {mid: to_money(amt) for mid, amt in month_rows if mid is not None}
+
     data = []
     for m in rows:
         b = bal_map[m.id]
+        plan_due = (
+            to_money(m.chit_plan.prized_monthly_due or 0)
+            if m.has_withdrawn
+            else to_money(m.chit_plan.non_prized_monthly_due or 0)
+        )
+        monthly_target = (
+            to_money(m.monthly_due_override) if m.monthly_due_override is not None else plan_due
+        )
+        paid_month = month_paid_map.get(m.id, ZERO)
+        remaining_month = max(ZERO, monthly_target - paid_month)
+        if monthly_target > ZERO and remaining_month <= ZERO:
+            month_status = "fulfilled"
+        elif paid_month > ZERO:
+            month_status = "partial"
+        else:
+            month_status = "pending"
+
         data.append(
             {
                 "id": str(m.id),
@@ -252,8 +317,17 @@ def list_memberships(
                 "plan_name": m.chit_plan.name,
                 "store_id": str(m.store_id),
                 "store_name": m.store.name,
+                "store_section": m.store.section,
                 "member_label": m.member_label,
                 "status": m.status,
+                "has_withdrawn": m.has_withdrawn,
+                "withdrawn_date": m.withdrawn_date.isoformat() if m.withdrawn_date else None,
+                "withdrawn_amount": str(to_money(m.withdrawn_amount)) if m.withdrawn_amount is not None else None,
+                "monthly_due_override": str(to_money(m.monthly_due_override)) if m.monthly_due_override is not None else None,
+                "monthly_target": str(monthly_target),
+                "paid_this_month": str(paid_month),
+                "remaining_this_month": str(remaining_month),
+                "month_status": month_status,
                 "is_default_for_store": m.is_default_for_store,
                 "installment_amount": str(m.chit_plan.installment_amount),
                 "expected_amount": str(b["expected"]),
@@ -262,7 +336,87 @@ def list_memberships(
                 "joined_at": m.joined_at.isoformat(),
             }
         )
-    return {"memberships": data}
+    return {"month": month_label, "memberships": data}
+
+
+@router.patch("/memberships/{membership_id}")
+def update_membership(
+    membership_id: uuid.UUID,
+    body: UpdateMembershipRequest,
+    current_user: User = Depends(require_roles("admin")),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Toggle withdrawn/taken status (switches monthly target e.g. 5000 -> 6000) or update override."""
+    membership = db.scalar(
+        select(ChitMembership).where(
+            ChitMembership.id == membership_id,
+            ChitMembership.organization_id == current_user.organization_id,
+        )
+    )
+    if membership is None:
+        raise HTTPException(status_code=404, detail="Chit membership not found.")
+
+    if body.has_withdrawn is not None:
+        membership.has_withdrawn = body.has_withdrawn
+        if body.has_withdrawn and membership.withdrawn_date is None and body.withdrawn_date is None:
+            membership.withdrawn_date = date.today()
+        elif not body.has_withdrawn:
+            membership.withdrawn_date = None
+            membership.withdrawn_amount = None
+    if body.withdrawn_date is not None:
+        membership.withdrawn_date = body.withdrawn_date
+    if body.withdrawn_amount is not None:
+        membership.withdrawn_amount = to_money(body.withdrawn_amount)
+    if body.monthly_due_override is not None:
+        membership.monthly_due_override = to_money(body.monthly_due_override)
+    if body.status is not None:
+        membership.status = body.status.strip().lower()
+    if body.is_default_for_store is not None:
+        if body.is_default_for_store:
+            prev_defs = db.scalars(
+                select(ChitMembership).where(
+                    ChitMembership.organization_id == current_user.organization_id,
+                    ChitMembership.store_id == membership.store_id,
+                    ChitMembership.id != membership.id,
+                    ChitMembership.is_default_for_store.is_(True),
+                )
+            ).all()
+            for p in prev_defs:
+                p.is_default_for_store = False
+        membership.is_default_for_store = body.is_default_for_store
+
+    record_audit(
+        db,
+        organization_id=current_user.organization_id,
+        actor_user_id=current_user.id,
+        action="chit_membership.updated",
+        entity_type="chit_membership",
+        entity_id=str(membership.id),
+        details={
+            "has_withdrawn": membership.has_withdrawn,
+            "withdrawn_date": membership.withdrawn_date.isoformat() if membership.withdrawn_date else None,
+        },
+    )
+    db.commit()
+    db.refresh(membership)
+    plan_due = (
+        to_money(membership.chit_plan.prized_monthly_due or 0)
+        if membership.has_withdrawn
+        else to_money(membership.chit_plan.non_prized_monthly_due or 0)
+    )
+    effective_target = (
+        to_money(membership.monthly_due_override)
+        if membership.monthly_due_override is not None
+        else plan_due
+    )
+    return {
+        "membership": {
+            "id": str(membership.id),
+            "has_withdrawn": membership.has_withdrawn,
+            "withdrawn_date": membership.withdrawn_date.isoformat() if membership.withdrawn_date else None,
+            "monthly_target": str(effective_target),
+        }
+    }
 
 
 @router.post("/plans/{plan_id}/memberships", status_code=status.HTTP_201_CREATED)

@@ -460,3 +460,82 @@ def test_auto_generate_customer_code_from_section(erp_client):
     assert c_vk.json()["store"]["store_code"] == "B-001"
     assert "VK" in c_vk.json()["store"]["aliases"]
     assert "V K" in c_vk.json()["store"]["aliases"]
+
+
+def test_monthly_target_non_taken_vs_withdrawn_rule(erp_client):
+    client, _ = erp_client
+    admin_tok = _login(client, "admin@orga.test", "StrongPass123!")
+
+    store_id = client.post(
+        "/api/stores",
+        headers=_headers(admin_tok),
+        json={"name": "Murugan Silks", "section": "A"},
+    ).json()["store"]["id"]
+
+    plan_id = client.post(
+        "/api/chits/plans",
+        headers=_headers(admin_tok),
+        json={
+            "name": "Daily 1L Chit",
+            "chit_value": 100000,
+            "installment_amount": 200,
+            "non_prized_monthly_due": 5000,
+            "prized_monthly_due": 6000,
+            "collection_frequency": "daily",
+            "duration_count": 20,
+            "start_date": date.today().isoformat(),
+        },
+    ).json()["plan"]["id"]
+
+    mem_id = client.post(
+        f"/api/chits/plans/{plan_id}/memberships",
+        headers=_headers(admin_tok),
+        json={"store_id": store_id, "schedule_count": 5},
+    ).json()["membership"]["id"]
+
+    # Pay ₹200 + ₹300 today -> ₹500 paid toward ₹5,000 non-taken monthly target
+    for i, amt in enumerate([200, 300], start=1):
+        client.post(
+            "/api/collections/manual",
+            headers=_headers(admin_tok),
+            json={
+                "store_id": store_id,
+                "membership_id": mem_id,
+                "amount": amt,
+                "client_transaction_id": f"monthly_tx_{i}",
+            },
+        )
+
+    mems = client.get("/api/chits/memberships", headers=_headers(admin_tok)).json()["memberships"]
+    assert mems[0]["monthly_target"] == "5000.00"
+    assert mems[0]["paid_this_month"] == "500.00"
+    assert mems[0]["remaining_this_month"] == "4500.00"
+    assert mems[0]["month_status"] == "partial"
+
+    # Customer withdraws chit -> target automatically switches from ₹5,000 to ₹6,000!
+    upd = client.patch(
+        f"/api/chits/memberships/{mem_id}",
+        headers=_headers(admin_tok),
+        json={"has_withdrawn": True},
+    )
+    assert upd.status_code == 200
+    assert upd.json()["membership"]["monthly_target"] == "6000.00"
+
+    mems_after = client.get("/api/chits/memberships", headers=_headers(admin_tok)).json()["memberships"]
+    assert mems_after[0]["monthly_target"] == "6000.00"
+    assert mems_after[0]["remaining_this_month"] == "5500.00"
+
+    # Pay remaining ₹5,500 -> month_status becomes fulfilled!
+    client.post(
+        "/api/collections/manual",
+        headers=_headers(admin_tok),
+        json={
+            "store_id": store_id,
+            "membership_id": mem_id,
+            "amount": 5500,
+            "client_transaction_id": "monthly_tx_3",
+        },
+    )
+    mems_done = client.get("/api/chits/memberships", headers=_headers(admin_tok)).json()["memberships"]
+    assert mems_done[0]["remaining_this_month"] == "0.00"
+    assert mems_done[0]["month_status"] == "fulfilled"

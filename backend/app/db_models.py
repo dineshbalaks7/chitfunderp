@@ -203,6 +203,12 @@ class ChitPlan(Base):
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     chit_value: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     installment_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    non_prized_monthly_due: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False, default=Decimal("0.00"), server_default="0.00"
+    )
+    prized_monthly_due: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2), nullable=False, default=Decimal("0.00"), server_default="0.00"
+    )
     collection_frequency: Mapped[str] = mapped_column(String(30), nullable=False, default="daily")
     duration_count: Mapped[int] = mapped_column(Integer, nullable=False)
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
@@ -233,6 +239,12 @@ class ChitMembership(Base):
     )
     member_label: Mapped[str] = mapped_column(String(120), nullable=False, default="Primary")
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="active")  # active/completed/cancelled
+    has_withdrawn: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    withdrawn_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    withdrawn_amount: Mapped[Optional[Decimal]] = mapped_column(Numeric(14, 2), nullable=True)
+    monthly_due_override: Mapped[Optional[Decimal]] = mapped_column(Numeric(14, 2), nullable=True)
     is_default_for_store: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     joined_at: Mapped[date] = mapped_column(Date, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
