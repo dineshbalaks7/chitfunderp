@@ -294,7 +294,7 @@ export function StoresPage({ isAdmin }: { isAdmin: boolean }) {
                   <th className="px-5 py-3">Group</th>
                   <th className="px-5 py-3">Customer Name</th>
                   <th className="px-5 py-3">Plan / Status</th>
-                  <th className="px-5 py-3">Collected</th>
+                  <th className="px-5 py-3">Ongoing Installment</th>
                   <th className="px-5 py-3 text-right">Outstanding</th>
                   {isAdmin && <th className="px-5 py-3 text-right">Edit</th>}
                 </tr>
@@ -344,8 +344,14 @@ export function StoresPage({ isAdmin }: { isAdmin: boolean }) {
                         <span className="text-[12px] text-slate-400">No plan</span>
                       )}
                     </td>
-                    <td className="px-5 py-3 text-emerald-700 dark:text-emerald-400 tabular-nums">
-                      {fmtINR(c.collected_amount)}
+                    <td className="px-5 py-3">
+                      {c.ongoing_installment != null && c.total_installments != null ? (
+                        <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[12px] font-semibold text-slate-800 tabular-nums dark:bg-white/10 dark:text-slate-200">
+                          {c.ongoing_installment} / {c.total_installments}
+                        </span>
+                      ) : (
+                        <span className="text-[12px] text-slate-400">—</span>
+                      )}
                     </td>
                     <td className="px-5 py-3 text-right font-semibold text-slate-900 dark:text-white tabular-nums">
                       {fmtINR(c.outstanding_balance)}

@@ -271,6 +271,14 @@ def _serialize_stores_bulk(db: Session, stores: list[Store], user: User) -> list
         total_daily = sum((to_money(m.chit_plan.installment_amount) for m in m_list), ZERO)
         total_chit_val = sum((to_money(m.chit_plan.chit_value) for m in m_list), ZERO)
         any_withdrawn = any(m.has_withdrawn for m in m_list) if m_list else None
+        ongoing_inst = None
+        total_inst = None
+        if m_list:
+            primary = m_list[0]
+            today = date.today()
+            months_elapsed = (today.year - primary.joined_at.year) * 12 + (today.month - primary.joined_at.month) + 1
+            total_inst = primary.chit_plan.duration_count
+            ongoing_inst = max(1, min(months_elapsed, total_inst))
         result.append(
             {
                 "id": str(store.id),
@@ -288,6 +296,8 @@ def _serialize_stores_bulk(db: Session, stores: list[Store], user: User) -> list
                 "daily_amount": str(total_daily) if m_list else None,
                 "chit_value": str(total_chit_val) if m_list else None,
                 "has_withdrawn": any_withdrawn,
+                "ongoing_installment": ongoing_inst,
+                "total_installments": total_inst,
                 "active_plan_names": [m.chit_plan.name for m in m_list],
                 "expected_amount": str(expected),
                 "collected_amount": str(collected),

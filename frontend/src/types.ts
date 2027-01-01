@@ -53,6 +53,8 @@ export interface ErpStore {
   daily_amount?: string | null;
   chit_value?: string | null;
   has_withdrawn?: boolean | null;
+  ongoing_installment?: number | null;
+  total_installments?: number | null;
   active_plan_names?: string[];
   expected_amount: string;
   collected_amount: string;
