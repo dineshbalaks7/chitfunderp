@@ -186,8 +186,8 @@ export default function App() {
 
   return (
     <div className="ambient-canvas min-h-dvh flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:sticky lg:top-0 lg:h-dvh w-64 shrink-0 flex-col justify-between overflow-y-auto border-r border-slate-200/60 bg-white/55 p-4 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/55">
+      {/* Desktop Sidebar (fixed to viewport) */}
+      <aside className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 w-64 shrink-0 flex-col justify-between overflow-y-auto border-r border-slate-200/60 bg-white/75 p-4 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/75">
         <div>
           <div className="mb-6 flex items-center gap-2.5 px-1 pt-1">
             <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-white p-0.5 shadow-sm ring-1 ring-slate-200/70">
@@ -257,7 +257,7 @@ export default function App() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
         {/* Mobile Top Bar */}
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200/60 bg-white/75 px-4 py-2.5 backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-slate-950/75">
           <div className="flex items-center gap-2">
