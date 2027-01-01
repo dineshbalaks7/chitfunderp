@@ -303,7 +303,7 @@ export function ChitPlansPage({ isAdmin }: { isAdmin: boolean }) {
                               : 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'
                           }`}
                         >
-                          {m.has_withdrawn ? 'Withdrawn (Prized)' : 'Not Taken'}
+                          {m.has_withdrawn ? 'Withdrawn' : 'Not Taken'}
                         </span>
                       </td>
                       <td className="px-5 py-3 min-w-[180px]">
